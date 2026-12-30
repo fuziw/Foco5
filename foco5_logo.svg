@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="foco5-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111318"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="foco5-accent" x1="56" y1="26" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <radialGradient id="foco5-glow" cx="64" cy="64" r="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="dot-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Obsidian Blueprint Frame -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#foco5-bg)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+  <circle cx="64" cy="64" r="44" fill="url(#foco5-glow)"/>
+
+  <!-- Optical Reticle Corner Brackets -->
+  <path d="M22 34V22H34" stroke="#06b6d4" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M94 22H106V34" stroke="#06b6d4" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 94V106H34" stroke="#10b981" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M106 94V106H94" stroke="#10b981" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Architectural "F" in Crisp White -->
+  <path d="M36 96V34H68" stroke="#f8fafc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 63H58" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Kinetic "5" sharing the top structural line (Cyan -> Emerald) -->
+  <path d="M62 34H94M64 34L62 61H78C87.5 61 94 67.5 94 77.5C94 87.8 86.5 95 75.5 95H60"
+        stroke="url(#foco5-accent)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Focal Point Dot -->
+  <circle cx="64" cy="62" r="4.5" fill="#ecfeff" filter="url(#dot-glow)"/>
+</svg>
