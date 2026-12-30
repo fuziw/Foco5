@@ -47,15 +47,19 @@ O **Foco5** é um aplicativo web em arquivo único (`index.html`) com identidade
 - **Controle de Presença (75% UNICAMP):** calcula a carga horária semestral (`créditos × 15h`), exibe marcador visual de `75%` e informa exatamente quantas horas e aulas inteiras você ainda pode faltar, com suporte a controles manuais extras.
 - **Timer Pomodoro + Som Ambiente:** modos de `25 / 45 / 50 min` + pausas, registro automático na matéria selecionada, **mini-player flutuante** ao trocar de aba e gerador de **Ruído Marrom** e **Chuva Suave** 100% via Web Audio API.
 - **Command Palette (`Ctrl + K` / `⌘K`):** busca rápida para navegar entre abas, disciplinas e ações.
+- **Sincronização na Nuvem (Supabase):** sincronize automaticamente entre celular e computador usando sua própria conta gratuita no Supabase, com autenticação por e-mail/senha e isolamento total por **Row Level Security (RLS)**.
 - **Privacidade & Backup JSON:** o repositório público não contém dados pessoais. Seus dados ficam salvos no `localStorage` do seu dispositivo e podem ser exportados/importados a qualquer momento via arquivo `.json`.
 
 ---
 
-## Como usar
+## Como ativar a Sincronização no Supabase
 
-1. Abra [https://fuziw.github.io/Foco5/](https://fuziw.github.io/Foco5/) no computador ou celular (você pode salvar como atalho na tela inicial).
-2. Clique em **+ Nova Matéria** para cadastrar suas disciplinas e créditos — ou clique em **Importar** no rodapé do menu lateral para carregar um arquivo de backup `.json`.
-3. Use **Backup** periodicamente para salvar uma cópia local dos seus dados.
+1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
+2. No menu **SQL Editor** do Supabase, cole e execute o conteúdo do arquivo [`supabase_schema.sql`](./supabase_schema.sql) (cria a tabela `foco5_states` com **Row Level Security** ativo).
+3. Em **Project Settings → API**, copie a **Project URL** e a chave pública **Publishable / Anon Key** *(nunca use a `service_role`)*.
+4. No **Foco5**, clique em **Supabase: Local** no menu lateral (ou no ícone de nuvem no celular), cole a URL e a chave pública, salve e crie sua conta/faça login.
+
+*(Dica: se quiser que o seu link no GitHub Pages já abra conectado ao seu projeto Supabase sem precisar colar a URL em cada aparelho, basta preencher `DEFAULT_SUPABASE_URL` e `DEFAULT_SUPABASE_ANON_KEY` no `index.html`.)*
 
 ---
 
@@ -63,7 +67,8 @@ O **Foco5** é um aplicativo web em arquivo único (`index.html`) com identidade
 
 ```text
 Foco5/
-├── index.html      # Aplicação completa (HTML + CSS + JS + D3.js)
-├── foco5_logo.svg  # Logo vetorial oficial e favicon
-└── README.md       # Documentação do projeto
+├── index.html          # Aplicação completa (HTML + CSS + JS + D3.js + Supabase)
+├── foco5_logo.svg      # Logo vetorial oficial e favicon
+├── supabase_schema.sql # Script SQL da tabela + políticas RLS para o Supabase
+└── README.md           # Documentação do projeto
 ```

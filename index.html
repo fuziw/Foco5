@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -958,6 +959,9 @@
         <strong style="font-family:var(--font-display);font-size:1.05rem;">Foco5</strong>
       </div>
       <div style="display:flex;gap:6px;">
+        <button type="button" class="icon-btn" onclick="openCloudModal()" aria-label="Sincronização Supabase" title="Sincronização na Nuvem (Supabase)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </button>
         <button type="button" class="icon-btn" onclick="openCmdPalette()" aria-label="Busca rápida">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
@@ -988,6 +992,13 @@
       <nav class="nav-list" id="desktop-nav" aria-label="Navegação principal"></nav>
 
       <div class="sidebar-footer">
+        <button type="button" class="icon-btn" id="cloud-status-btn" onclick="openCloudModal()" style="width:100%;justify-content:space-between;padding:8px 10px;" title="Sincronizar dados via Supabase">
+          <span style="display:flex;align-items:center;gap:7px;">
+            <span class="dot" id="cloud-status-dot" style="background:var(--text-faint);width:8px;height:8px;"></span>
+            <span id="cloud-status-label">Supabase: Local</span>
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </button>
         <div class="sidebar-stats">
           <span>Créditos: <strong class="mono" id="sb-credits">0</strong></span>
           <span>Matérias: <strong class="mono" id="sb-subjects">0</strong></span>
@@ -1055,6 +1066,17 @@
       <div class="dialog-body" id="app-dialog-body"></div>
       <div class="dialog-foot" id="app-dialog-foot"></div>
     </form>
+  </dialog>
+
+  <!-- Native Modal: Supabase Cloud Sync -->
+  <dialog id="cloud-dialog" closedby="any" aria-labelledby="cloud-dialog-title">
+    <div class="dialog-head">
+      <h1 id="cloud-dialog-title">Sincronização na Nuvem (Supabase)</h1>
+      <button type="button" class="icon-btn" onclick="closeCloudModal()" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="cloud-dialog-body"></div>
   </dialog>
 
   <script>
@@ -1187,13 +1209,19 @@
     let taskFilterSubject = 'all';
     let dialogSubmitHandler = null;
 
-    function saveState() {
+    function saveState(opts = {}) {
+      if (!opts.preserveTimestamp) {
+        state.updatedAt = new Date().toISOString();
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         showToast('Não foi possível salvar no navegador.', 'error');
       }
       updateSidebarCounters();
+      if (!opts.skipCloud && typeof scheduleCloudPush === 'function') {
+        scheduleCloudPush();
+      }
     }
 
     /* =========================================================================
@@ -1482,6 +1510,7 @@
         { group: 'Ações', label: '+ Nova Aula Fixa', action: () => openClassModal() },
         { group: 'Ações', label: '+ Novo Bloco de Estudo', action: () => openStudyBlockModal() },
         { group: 'Ações', label: '+ Nova Tarefa / Revisão', action: () => openTaskModal() },
+        { group: 'Ações', label: 'Sincronização na Nuvem (Supabase)', action: () => openCloudModal() },
         { group: 'Ações', label: 'Alternar Tema Claro / Escuro', action: () => toggleTheme() },
         { group: 'Ações', label: 'Exportar Backup (.json)', action: () => exportBackup() },
         ...state.subjects.map(s => ({
@@ -3504,8 +3533,343 @@
       if (currentTab === 'charts') setTimeout(drawAllCharts, 20);
     }
 
+    /* =========================================================================
+       SUPABASE CLOUD SYNC (AUTH + AUTO-SYNC + RLS)
+       ========================================================================= */
+    const SUPABASE_CFG_KEY = 'foco5_supabase_config';
+    // Opcional: preencha abaixo se quiser deixar seu projeto Supabase fixo para todos os usuários do site
+    const DEFAULT_SUPABASE_URL = '';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
+
+    const SUPABASE_SQL_SNIPPET = `create table if not exists public.foco5_states (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.foco5_states enable row level security;
+create policy "Foco5: select own state" on public.foco5_states for select using (auth.uid() = user_id);
+create policy "Foco5: insert own state" on public.foco5_states for insert with check (auth.uid() = user_id);
+create policy "Foco5: update own state" on public.foco5_states for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Foco5: delete own state" on public.foco5_states for delete using (auth.uid() = user_id);`;
+
+    const cloud = {
+      client: null,
+      user: null,
+      status: 'local', // local | ready | syncing | synced | error
+      lastSyncedAt: null,
+      lastError: '',
+      pushTimer: null
+    };
+
+    function getSupabaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || '{}');
+        return {
+          url: (saved.url || DEFAULT_SUPABASE_URL || '').trim(),
+          anonKey: (saved.anonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim()
+        };
+      } catch (_) {
+        return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
+      }
+    }
+
+    function setCloudStatus(status, labelText) {
+      cloud.status = status;
+      const dot = document.getElementById('cloud-status-dot');
+      const lbl = document.getElementById('cloud-status-label');
+      if (!dot || !lbl) return;
+      const colors = {
+        local: 'var(--text-faint)',
+        ready: 'var(--amber)',
+        syncing: 'var(--cyan)',
+        synced: 'var(--emerald)',
+        error: 'var(--rose)'
+      };
+      dot.style.background = colors[status] || 'var(--text-faint)';
+      lbl.textContent = labelText || (
+        status === 'synced' ? 'Nuvem: Sincronizado' :
+        status === 'syncing' ? 'Sincronizando...' :
+        status === 'ready' ? 'Supabase: Entrar' :
+        status === 'error' ? 'Nuvem: Erro' : 'Supabase: Local'
+      );
+    }
+
+    async function initCloudSync() {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) {
+        cloud.client = null;
+        cloud.user = null;
+        setCloudStatus('local', 'Supabase: Local');
+        return;
+      }
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        setTimeout(initCloudSync, 350);
+        return;
+      }
+      try {
+        cloud.client = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { data: { session } } = await cloud.client.auth.getSession();
+        cloud.user = session?.user || null;
+        if (cloud.user) {
+          setCloudStatus('syncing', 'Sincronizando...');
+          await syncWithCloud(false);
+        } else {
+          setCloudStatus('ready', 'Supabase: Entrar');
+        }
+        cloud.client.auth.onAuthStateChange(async (_event, sess) => {
+          cloud.user = sess?.user || null;
+          if (cloud.user) {
+            setCloudStatus('syncing', 'Sincronizando...');
+            await syncWithCloud(false);
+          } else {
+            setCloudStatus('ready', 'Supabase: Entrar');
+          }
+          if (document.getElementById('cloud-dialog')?.open) renderCloudModal();
+        });
+      } catch (err) {
+        cloud.lastError = err.message || 'Erro ao iniciar Supabase';
+        setCloudStatus('error', 'Nuvem: Erro');
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!cloud.client || !cloud.user) return;
+      clearTimeout(cloud.pushTimer);
+      setCloudStatus('syncing', 'Salvando nuvem...');
+      cloud.pushTimer = setTimeout(() => pushToCloud(true), 1400);
+    }
+
+    async function pushToCloud(silent = false) {
+      if (!cloud.client || !cloud.user) return;
+      setCloudStatus('syncing', 'Enviando...');
+      try {
+        const nowIso = state.updatedAt || new Date().toISOString();
+        state.updatedAt = nowIso;
+        const { error } = await cloud.client
+          .from('foco5_states')
+          .upsert({ user_id: cloud.user.id, data: state, updated_at: nowIso }, { onConflict: 'user_id' });
+        if (error) throw error;
+        cloud.lastSyncedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        cloud.lastError = '';
+        setCloudStatus('synced', 'Nuvem: Sincronizado');
+        if (!silent) showToast('Dados enviados para o Supabase!', 'success');
+      } catch (err) {
+        cloud.lastError = err.message || 'Falha ao enviar';
+        setCloudStatus('error', 'Nuvem: Erro');
+        if (!silent) showToast(`Erro ao enviar: ${cloud.lastError}`, 'error');
+      }
+      if (document.getElementById('cloud-dialog')?.open) renderCloudModal();
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!cloud.client || !cloud.user) return;
+      setCloudStatus('syncing', 'Baixando...');
+      try {
+        const { data, error } = await cloud.client
+          .from('foco5_states')
+          .select('data, updated_at')
+          .eq('user_id', cloud.user.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          if (!silent) showToast('Nenhum dado salvo na nuvem ainda.', 'info');
+          setCloudStatus('synced', 'Nuvem: Sincronizado');
+          return;
+        }
+        state = normalizeState(data.data);
+        state.updatedAt = data.updated_at || state.updatedAt;
+        saveState({ skipCloud: true, preserveTimestamp: true });
+        renderNav();
+        renderCurrentView();
+        cloud.lastSyncedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        cloud.lastError = '';
+        setCloudStatus('synced', 'Nuvem: Sincronizado');
+        if (!silent) showToast('Dados restaurados da nuvem!', 'success');
+      } catch (err) {
+        cloud.lastError = err.message || 'Falha ao baixar';
+        setCloudStatus('error', 'Nuvem: Erro');
+        if (!silent) showToast(`Erro ao baixar: ${cloud.lastError}`, 'error');
+      }
+      if (document.getElementById('cloud-dialog')?.open) renderCloudModal();
+    }
+
+    async function syncWithCloud(showFeedback = true) {
+      if (!cloud.client || !cloud.user) return;
+      setCloudStatus('syncing', 'Sincronizando...');
+      try {
+        const { data, error } = await cloud.client
+          .from('foco5_states')
+          .select('data, updated_at')
+          .eq('user_id', cloud.user.id)
+          .maybeSingle();
+        if (error) throw error;
+        const localEmpty = state.subjects.length === 0 && state.tasks.length === 0 && state.fixedClasses.length === 0;
+        const cloudTime = data?.updated_at ? new Date(data.updated_at).getTime() : 0;
+        const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+
+        if (data && (localEmpty || cloudTime > localTime)) {
+          state = normalizeState(data.data);
+          state.updatedAt = data.updated_at;
+          saveState({ skipCloud: true, preserveTimestamp: true });
+          renderNav();
+          renderCurrentView();
+          cloud.lastSyncedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          setCloudStatus('synced', 'Nuvem: Sincronizado');
+          if (showFeedback) showToast('Sincronizado (dados mais recentes baixados da nuvem).', 'success');
+        } else {
+          await pushToCloud(!showFeedback);
+        }
+      } catch (err) {
+        cloud.lastError = err.message || 'Erro de sincronização';
+        setCloudStatus('error', 'Nuvem: Erro');
+        if (showFeedback) showToast(`Erro na sincronização: ${cloud.lastError}`, 'error');
+      }
+      if (document.getElementById('cloud-dialog')?.open) renderCloudModal();
+    }
+
+    function openCloudModal() {
+      renderCloudModal();
+      document.getElementById('cloud-dialog').showModal();
+    }
+
+    function closeCloudModal() {
+      const dlg = document.getElementById('cloud-dialog');
+      dlg.close();
+      dlg.returnValue = '';
+    }
+
+    function saveSupabaseConfig(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const url = String(fd.get('url') || '').trim().replace(/\/$/, '');
+      const anonKey = String(fd.get('anonKey') || '').trim();
+      if (!url.startsWith('https://') || !anonKey) {
+        showToast('Informe uma Project URL (https://...) e a Publishable/Anon Key válidas.', 'warn');
+        return;
+      }
+      localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, anonKey }));
+      showToast('Configuração do Supabase salva!', 'success');
+      initCloudSync().then(renderCloudModal);
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem(SUPABASE_CFG_KEY);
+      cloud.client = null;
+      cloud.user = null;
+      cloud.lastError = '';
+      setCloudStatus('local', 'Supabase: Local');
+      renderCloudModal();
+      showToast('Projeto Supabase desconectado deste navegador.', 'info');
+    }
+
+    async function handleSupabaseAuth(mode) {
+      const email = document.getElementById('sb-email')?.value.trim();
+      const password = document.getElementById('sb-password')?.value;
+      if (!email || !password || password.length < 6) {
+        showToast('Informe um e-mail válido e senha com pelo menos 6 caracteres.', 'warn');
+        return;
+      }
+      if (!cloud.client) return;
+      try {
+        setCloudStatus('syncing', 'Autenticando...');
+        const res = mode === 'signup'
+          ? await cloud.client.auth.signUp({ email, password })
+          : await cloud.client.auth.signInWithPassword({ email, password });
+        if (res.error) throw res.error;
+        if (mode === 'signup' && !res.data.session) {
+          showToast('Conta criada! Verifique seu e-mail para confirmar (ou desative confirmação no Supabase).', 'success');
+          setCloudStatus('ready', 'Supabase: Entrar');
+        } else {
+          showToast(mode === 'signup' ? 'Conta criada e conectada!' : 'Login realizado com sucesso!', 'success');
+        }
+      } catch (err) {
+        cloud.lastError = err.message || 'Erro de autenticação';
+        setCloudStatus('error', 'Nuvem: Erro');
+        showToast(cloud.lastError, 'error');
+      }
+      renderCloudModal();
+    }
+
+    async function handleSupabaseSignOut() {
+      if (!cloud.client) return;
+      await cloud.client.auth.signOut();
+      cloud.user = null;
+      setCloudStatus('ready', 'Supabase: Entrar');
+      renderCloudModal();
+      showToast('Você saiu da sua conta Supabase.', 'info');
+    }
+
+    function copySupabaseSQL() {
+      navigator.clipboard?.writeText(SUPABASE_SQL_SNIPPET)
+        .then(() => showToast('SQL (tabela + RLS) copiado para a área de transferência!', 'success'))
+        .catch(() => showToast('Copie o SQL no arquivo supabase_schema.sql do repositório.', 'info'));
+    }
+
+    function renderCloudModal() {
+      const body = document.getElementById('cloud-dialog-body');
+      const cfg = getSupabaseConfig();
+      const hasConfig = Boolean(cfg.url && cfg.anonKey);
+
+      body.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-subtle);">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Status: ${cloud.user ? `Conectado (${escapeHtml(cloud.user.email)})` : hasConfig ? 'Projeto configurado — faça login' : 'Modo Local (apenas navegador)'}</div>
+            <div class="faint mono" style="font-size:11.5px;">${cloud.lastSyncedAt ? `Última sincronização: ${cloud.lastSyncedAt}` : 'Auto-sync ativa automaticamente após o login'}</div>
+          </div>
+          <span class="badge ${cloud.status === 'synced' ? 'badge-emerald' : cloud.status === 'error' ? 'badge-rose' : cloud.status === 'syncing' ? 'badge-cyan' : 'badge-neutral'}">
+            ${cloud.status === 'synced' ? 'Sincronizado' : cloud.status === 'error' ? 'Erro' : cloud.status === 'syncing' ? 'Sincronizando' : 'Offline'}
+          </span>
+        </div>
+
+        ${cloud.lastError ? `<div style="padding:9px 12px;border-radius:10px;background:var(--rose-soft);color:var(--rose);font-size:12px;">⚠️ ${escapeHtml(cloud.lastError)}</div>` : ''}
+
+        ${cloud.user ? `
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="syncWithCloud(true)">↻ Sincronizar Agora</button>
+            <button type="button" class="btn btn-sm" onclick="pushToCloud(false)">↑ Enviar para Nuvem</button>
+            <button type="button" class="btn btn-sm" onclick="pullFromCloud(false)">↓ Baixar da Nuvem</button>
+            <button type="button" class="btn btn-sm btn-danger" style="margin-left:auto;" onclick="handleSupabaseSignOut()">Sair</button>
+          </div>
+        ` : hasConfig ? `
+          <div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-subtle);">
+            <div style="font-weight:700;font-size:13.5px;">Entrar ou Criar Conta</div>
+            <div class="field"><label>E-mail</label><input id="sb-email" type="email" class="input" placeholder="voce@email.com" autocomplete="email"></div>
+            <div class="field"><label>Senha (mín. 6 caracteres)</label><input id="sb-password" type="password" class="input" placeholder="••••••••" autocomplete="current-password"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="handleSupabaseAuth('signin')">Entrar</button>
+              <button type="button" class="btn btn-sm" onclick="handleSupabaseAuth('signup')">Criar Conta</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <details ${!hasConfig ? 'open' : ''} style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+          <summary style="cursor:pointer;font-weight:600;font-size:13px;">Configurar Projeto Supabase &amp; Tabela SQL</summary>
+          <form onsubmit="saveSupabaseConfig(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+            <div class="field">
+              <label>Project URL</label>
+              <input name="url" type="url" class="input mono" placeholder="https://seu-projeto.supabase.co" value="${escapeHtml(cfg.url)}" required>
+            </div>
+            <div class="field">
+              <label>Publishable / Anon Key (pública — nunca use service_role)</label>
+              <input name="anonKey" type="text" class="input mono" placeholder="eyJhbGciOi... ou sb_publishable_..." value="${escapeHtml(cfg.anonKey)}" required>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary btn-sm">Salvar Conexão</button>
+              <button type="button" class="btn btn-sm" onclick="copySupabaseSQL()">Copiar SQL da Tabela (RLS)</button>
+              ${hasConfig ? `<button type="button" class="btn btn-sm btn-danger" onclick="clearSupabaseConfig()">Desconectar</button>` : ''}
+            </div>
+            <p class="faint" style="font-size:11.5px;margin:2px 0 0;">
+              1. Crie um projeto gratuito em supabase.com • 2. Execute o SQL (botão acima ou <code>supabase_schema.sql</code>) no SQL Editor • 3. Cole aqui a Project URL e a chave pública Anon/Publishable.
+            </p>
+          </form>
+        </details>
+      `;
+    }
+
     renderNav();
     renderCurrentView();
+    window.addEventListener('DOMContentLoaded', () => initCloudSync());
+    if (document.readyState !== 'loading') initCloudSync();
   </script>
 </body>
 </html>
