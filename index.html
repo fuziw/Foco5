@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Foco5 — Planejador Acadêmico Inteligente (UNICAMP)</title>
-  <meta name="description" content="Foco5: Planejador acadêmico com Coeficiente de Dedicação (CD), priorização dinâmica por desempenho, regras UNICAMP (média 5,0 + Exame Final + 75% de presença), gráficos D3.js e Timer Pomodoro.">
+  <title>Foco5 — Planejador Acadêmico Inteligente (UNICAMP &amp; USP)</title>
+  <meta name="description" content="Foco5: Planejador acadêmico com alternância entre Meta UNICAMP (média 5,0 + 75% de presença) e Meta USP (média 5,0 + 70% de presença), Coeficiente de Dedicação (CD), gráficos D3.js, Pomodoro e sincronização Supabase.">
   <meta name="application-name" content="Foco5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -977,8 +977,13 @@
         <img src="./foco5_logo.svg" alt="Logo Foco5" width="36" height="36">
         <div>
           <div class="brand-title">Foco5</div>
-          <div class="brand-sub">UNICAMP • 5,0 + 75%</div>
+          <div class="brand-sub" id="brand-sub">UNICAMP • 5,0 + 75%</div>
         </div>
+      </div>
+
+      <div class="segmented" id="sidebar-inst-toggle" style="width:100%;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;" role="group" aria-label="Modo institucional">
+        <button type="button" class="seg-btn" data-inst="unicamp" onclick="setInstitutionMode('unicamp')" style="padding:5px 6px;font-size:11.5px;">UNICAMP 75%</button>
+        <button type="button" class="seg-btn" data-inst="usp" onclick="setInstitutionMode('usp')" style="padding:5px 6px;font-size:11.5px;">USP 70%</button>
       </div>
 
       <button type="button" class="cmd-trigger" onclick="openCmdPalette()">
@@ -1120,9 +1125,41 @@
       { id: 'pomodoro', label: 'Timer Pomodoro', icon: ICONS.pomodoro }
     ];
 
+    const INSTITUTIONS = {
+      unicamp: {
+        id: 'unicamp',
+        name: 'UNICAMP',
+        minAvg: 5.0,
+        minFreq: 75,
+        maxAbsencePct: 0.25,
+        maxAbsenceLabel: '25%',
+        examName: 'Exame Final',
+        examVar: 'E',
+        minForExam: 0,
+        supportsDispensa: true,
+        subtitle: 'UNICAMP • 5,0 + 75%',
+        regLabel: 'RGCG UNICAMP'
+      },
+      usp: {
+        id: 'usp',
+        name: 'USP',
+        minAvg: 5.0,
+        minFreq: 70,
+        maxAbsencePct: 0.30,
+        maxAbsenceLabel: '30%',
+        examName: 'Recuperação',
+        examVar: 'Rec',
+        minForExam: 3.0,
+        supportsDispensa: false,
+        subtitle: 'USP • 5,0 + 70%',
+        regLabel: 'Regimento Geral USP'
+      }
+    };
+
     function createEmptyState() {
       return {
         version: 1,
+        institutionMode: 'unicamp',
         semesterName: 'Meu Semestre',
         weeklyStudyTargetHours: 20,
         cdWeights: { wC: 1, wD: 1.5, wE: 1.5, wA: 1 },
@@ -1140,6 +1177,7 @@
       const base = createEmptyState();
       if (!raw || typeof raw !== 'object') return base;
       const merged = { ...base, ...raw };
+      merged.institutionMode = raw.institutionMode === 'usp' ? 'usp' : 'unicamp';
       merged.cdWeights = { ...base.cdWeights, ...(raw.cdWeights || {}) };
       merged.nextExam = { ...base.nextExam, ...(raw.nextExam || {}) };
       merged.subjects = Array.isArray(raw.subjects) ? raw.subjects.map((s, i) => ({
@@ -1275,21 +1313,41 @@
     }
 
     /* =========================================================================
-       UNICAMP RULES: GRADES, ATTENDANCE & DYNAMIC DEDICATION COEFFICIENT (CD)
+       INSTITUTIONAL RULES (UNICAMP 5,0 + 75% | USP 5,0 + 70%) & DYNAMIC CD
        ========================================================================= */
+    function getInstitution() {
+      return INSTITUTIONS[state.institutionMode === 'usp' ? 'usp' : 'unicamp'];
+    }
+
+    function setInstitutionMode(mode) {
+      const next = mode === 'usp' ? 'usp' : 'unicamp';
+      if (state.institutionMode === next) return;
+      state.institutionMode = next;
+      saveState();
+      renderNav();
+      renderCurrentView();
+      const inst = getInstitution();
+      showToast(`Modo ${inst.name} ativado (Média ≥ ${fmtNum(inst.minAvg, 1)} • Frequência ≥ ${inst.minFreq}%)`, 'success');
+    }
+
     function calcAttendance(item) {
+      const inst = getInstitution();
       const total = Math.max(1, Number(item.totalHours) || 60);
       const missed = Math.max(0, Number(item.missedHours) || 0);
       const hpc = Math.max(0.5, Number(item.hoursPerClass) || 2);
-      const maxMissHours = total * 0.25; // 75% UNICAMP minimum attendance
+      const maxMissHours = total * inst.maxAbsencePct;
       const remainingHours = Math.max(0, maxMissHours - missed);
       const remainingClasses = Math.floor(remainingHours / hpc);
       const freqPct = Math.max(0, Math.min(100, ((total - missed) / total) * 100));
-      const failedByAbsence = freqPct < 75;
-      return { total, missed, hpc, maxMissHours, remainingHours, remainingClasses, freqPct, failedByAbsence };
+      const failedByAbsence = freqPct < inst.minFreq;
+      return {
+        total, missed, hpc, maxMissHours, remainingHours, remainingClasses,
+        freqPct, failedByAbsence, minFreq: inst.minFreq, maxAbsenceLabel: inst.maxAbsenceLabel
+      };
     }
 
     function calcGrades(sub) {
+      const inst = getInstitution();
       const assessments = sub.assessments || [];
       let totalWeight = 0;
       let gradedWeight = 0;
@@ -1305,20 +1363,23 @@
       const partialAvg = gradedWeight > 0 ? weightedSum / gradedWeight : null;
       const projectedAvg = totalWeight > 0 && gradedWeight > 0 ? weightedSum / totalWeight : null;
       const remainingWeight = Math.max(0, totalWeight - gradedWeight);
-      const dispensa = Math.min(7.0, Math.max(5.0, Number(sub.dispensaNota) || 5.0));
+      const dispensa = inst.supportsDispensa
+        ? Math.min(7.0, Math.max(5.0, Number(sub.dispensaNota) || 5.0))
+        : inst.minAvg;
 
       const neededForFive = remainingWeight > 0 && totalWeight > 0
-        ? (5.0 * totalWeight - weightedSum) / remainingWeight
+        ? (inst.minAvg * totalWeight - weightedSum) / remainingWeight
         : null;
       const neededForDispensa = remainingWeight > 0 && totalWeight > 0
         ? (dispensa * totalWeight - weightedSum) / remainingWeight
         : null;
 
-      // UNICAMP RGCG Art. 57: MF = (MS + E) / 2 >= 5.0 (when in Final Exam)
+      // UNICAMP: MF = (MS + E) / 2 >= 5.0 | USP: 3.0 <= MS < 5.0 -> Rec: MF = (MS + Rec) / 2 >= 5.0
       const ms = partialAvg;
+      const eligibleForExam = ms !== null && ms < dispensa && ms >= inst.minForExam;
       const neededExam = ms !== null ? Math.max(0, 10 - ms) : null;
       let finalAvg = ms;
-      if (ms !== null && ms < dispensa && sub.examGrade !== null && sub.examGrade !== '' && !Number.isNaN(Number(sub.examGrade))) {
+      if (eligibleForExam && sub.examGrade !== null && sub.examGrade !== '' && !Number.isNaN(Number(sub.examGrade))) {
         finalAvg = (ms + Number(sub.examGrade)) / 2;
       }
 
@@ -1329,7 +1390,7 @@
 
       if (att.failedByAbsence) {
         status = 'reprovado_falta';
-        statusLabel = 'Reprovado por Falta (<75%)';
+        statusLabel = `Reprovado por Falta (<${inst.minFreq}%)`;
         badgeClass = 'badge-rose';
       } else if (ms !== null) {
         if (remainingWeight === 0) {
@@ -1337,10 +1398,14 @@
             status = 'aprovado';
             statusLabel = 'Aprovado Direto';
             badgeClass = 'badge-emerald';
+          } else if (ms < inst.minForExam) {
+            status = 'reprovado';
+            statusLabel = `Reprovado (<${fmtNum(inst.minForExam, 1)}, sem ${inst.examName})`;
+            badgeClass = 'badge-rose';
           } else if (sub.examGrade !== null && !Number.isNaN(Number(sub.examGrade))) {
-            if (finalAvg >= 5.0) {
+            if (finalAvg >= inst.minAvg) {
               status = 'aprovado_exame';
-              statusLabel = 'Aprovado no Exame';
+              statusLabel = inst.id === 'usp' ? 'Aprovado na Rec' : 'Aprovado no Exame';
               badgeClass = 'badge-emerald';
             } else {
               status = 'reprovado';
@@ -1349,7 +1414,7 @@
             }
           } else {
             status = 'exame';
-            statusLabel = 'Exame Final';
+            statusLabel = inst.examName;
             badgeClass = 'badge-amber';
           }
         } else {
@@ -1357,7 +1422,7 @@
             status = 'na_meta';
             statusLabel = 'Na Meta';
             badgeClass = 'badge-emerald';
-          } else if (ms >= 5.0) {
+          } else if (ms >= inst.minAvg) {
             status = 'atencao';
             statusLabel = 'Atenção (5,0–6,9)';
             badgeClass = 'badge-amber';
@@ -1372,7 +1437,7 @@
       return {
         totalWeight, gradedWeight, remainingWeight, partialAvg, projectedAvg,
         dispensa, neededForFive, neededForDispensa, neededExam, finalAvg,
-        status, statusLabel, badgeClass, failedByAbsence: att.failedByAbsence
+        eligibleForExam, status, statusLabel, badgeClass, failedByAbsence: att.failedByAbsence
       };
     }
 
@@ -1511,6 +1576,8 @@
         { group: 'Ações', label: '+ Novo Bloco de Estudo', action: () => openStudyBlockModal() },
         { group: 'Ações', label: '+ Nova Tarefa / Revisão', action: () => openTaskModal() },
         { group: 'Ações', label: 'Sincronização na Nuvem (Supabase)', action: () => openCloudModal() },
+        { group: 'Ações', label: 'Alternar Modo UNICAMP (5,0 • 75%)', action: () => setInstitutionMode('unicamp') },
+        { group: 'Ações', label: 'Alternar Modo USP (5,0 • 70%)', action: () => setInstitutionMode('usp') },
         { group: 'Ações', label: 'Alternar Tema Claro / Escuro', action: () => toggleTheme() },
         { group: 'Ações', label: 'Exportar Backup (.json)', action: () => exportBackup() },
         ...state.subjects.map(s => ({
@@ -1588,16 +1655,24 @@
        NAVIGATION & SHELL
        ========================================================================= */
     function renderNav() {
+      const inst = getInstitution();
+      const brandSub = document.getElementById('brand-sub');
+      if (brandSub) brandSub.textContent = inst.subtitle;
+      document.querySelectorAll('#sidebar-inst-toggle [data-inst]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.inst === inst.id);
+      });
+
       const pendingTasks = state.tasks.filter(t => !t.done).length;
       const desktopNav = document.getElementById('desktop-nav');
       desktopNav.innerHTML = NAV_ITEMS.map(item => {
         let badge = '';
         if (item.id === 'subjects' && state.subjects.length) badge = `<span class="nav-badge">${state.subjects.length}</span>`;
         if (item.id === 'tasks' && pendingTasks) badge = `<span class="nav-badge">${pendingTasks}</span>`;
+        const label = item.id === 'attendance' ? `Presença (${inst.minFreq}%)` : item.label;
         return `
           <button type="button" class="nav-item ${currentTab === item.id ? 'active' : ''}" onclick="switchTab('${item.id}')">
             ${item.icon}
-            <span>${item.label}</span>
+            <span>${label}</span>
             ${badge}
           </button>
         `;
@@ -1754,14 +1829,19 @@
       });
       const maxDayMins = Math.max(60, ...dayTotals.map(d => d.mins));
 
+      const inst = getInstitution();
       return `
         <div class="view-enter">
           <div class="page-header">
             <div>
               <h1>${greeting}!</h1>
-              <p class="page-subtitle">Painel de comando acadêmico • Meta UNICAMP ≥ 5,0 e Frequência ≥ 75%</p>
+              <p class="page-subtitle">Painel de comando acadêmico • Meta ${inst.name} ≥ ${fmtNum(inst.minAvg, 1)} e Frequência ≥ ${inst.minFreq}%</p>
             </div>
             <div class="header-actions">
+              <div class="segmented" role="group" aria-label="Alternar meta UNICAMP ou USP">
+                <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP 75%</button>
+                <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP 70%</button>
+              </div>
               <button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Nova Matéria</button>
               <button type="button" class="btn" onclick="openTaskModal()">+ Tarefa</button>
               <button type="button" class="btn" onclick="switchTab('pomodoro')">▶ Pomodoro</button>
@@ -1834,7 +1914,7 @@
                 <div style="font-size:1.1rem;font-weight:700;font-family:var(--font-display);margin-top:4px;">
                   ${health >= 80 ? 'Ritmo Excelente' : health >= 55 ? 'Atenção Moderada' : 'Alerta de Risco'}
                 </div>
-                <p class="muted" style="font-size:12.5px;margin:6px 0 12px;">Combina presença ≥75%, médias ≥5,0 e progresso semanal.</p>
+                <p class="muted" style="font-size:12.5px;margin:6px 0 12px;">Combina presença ≥${inst.minFreq}%, médias ≥${fmtNum(inst.minAvg, 1)} e progresso semanal.</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-xs" onclick="openExamModal()">
                     📅 ${state.nextExam?.title ? escapeHtml(state.nextExam.title) : 'Próxima Prova'} (${examDaysText})
@@ -2537,14 +2617,28 @@
     }
 
     /* =========================================================================
-       5. NOTAS & MÉDIAS (MODELO UNICAMP)
+       5. NOTAS & MÉDIAS (MODELO UNICAMP / USP)
        ========================================================================= */
     function renderGradesView() {
+      const inst = getInstitution();
+      const modeSwitch = `
+        <div class="segmented" role="group" aria-label="Alternar meta UNICAMP ou USP">
+          <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP (5,0 • 75%)</button>
+          <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP (5,0 • 70%)</button>
+        </div>
+      `;
+
       if (!state.subjects.length) {
         return `
           <div class="view-enter">
-            <div class="page-header"><div><h1>Notas & Médias (UNICAMP)</h1><p class="page-subtitle">Calculadora de Média Ponderada, CR Parcial e Simulador de Exame Final.</p></div></div>
-            <div class="card"><div class="empty-state"><div class="empty-icon">${ICONS.grades}</div><h3>Nenhuma matéria cadastrada</h3><p>Cadastre suas disciplinas para lançar notas e simular aprovação pela regra UNICAMP (MF ≥ 5,0).</p><button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Nova Disciplina</button></div></div>
+            <div class="page-header">
+              <div>
+                <h1>Notas & Médias (${inst.name})</h1>
+                <p class="page-subtitle">Calculadora de Média Ponderada, CR Parcial e Simulador de ${inst.examName}.</p>
+              </div>
+              <div class="header-actions">${modeSwitch}</div>
+            </div>
+            <div class="card"><div class="empty-state"><div class="empty-icon">${ICONS.grades}</div><h3>Nenhuma matéria cadastrada</h3><p>Cadastre suas disciplinas para lançar notas e simular aprovação pela regra ${inst.name} (MF ≥ ${fmtNum(inst.minAvg, 1)} e Frequência ≥ ${inst.minFreq}%).</p><button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Nova Disciplina</button></div></div>
           </div>
         `;
       }
@@ -2568,9 +2662,10 @@
         <div class="view-enter">
           <div class="page-header">
             <div>
-              <h1>Notas & Médias (UNICAMP)</h1>
-              <p class="page-subtitle">Média final mínima <strong>5,0</strong> • Exame Final: <code class="mono">MF = (MS + E) / 2 ≥ 5,0</code> • Priorização dinâmica ativa.</p>
+              <h1>Notas & Médias (${inst.name})</h1>
+              <p class="page-subtitle">Média final mínima <strong>5,0</strong> • ${inst.examName}: <code class="mono">MF = (MS + ${inst.examVar}) / 2 ≥ 5,0</code>${inst.id === 'usp' ? ' (para MS ≥ 3,0)' : ''} • Priorização dinâmica ativa.</p>
             </div>
+            <div class="header-actions">${modeSwitch}</div>
           </div>
 
           <div class="grid grid-4" style="margin-bottom:16px;">
@@ -2603,7 +2698,7 @@
 
               ${ag.failedByAbsence ? `
                 <div style="padding:10px 12px;border-radius:10px;background:var(--rose-soft);color:var(--rose);margin-bottom:14px;font-weight:600;font-size:12.5px;">
-                  ⚠️ Alerta UNICAMP: Frequência abaixo de 75% gera reprovação por falta independentemente da nota.
+                  ⚠️ Alerta ${inst.name}: Frequência abaixo de ${inst.minFreq}% gera reprovação por falta independentemente da nota.
                 </div>
               ` : ''}
 
@@ -2634,7 +2729,7 @@
             </div>
 
             <div class="card" style="display:flex;flex-direction:column;gap:14px;">
-              <div class="card-title">Simulador UNICAMP</div>
+              <div class="card-title">Simulador ${inst.name}</div>
 
               <div class="grid grid-2" style="gap:10px;">
                 <div style="padding:12px;border-radius:12px;background:var(--bg-subtle);">
@@ -2649,29 +2744,39 @@
                 </div>
               </div>
 
-              <div class="field">
-                <label>Nota de Dispensa de Exame (RGCG: 5,0 a 7,0)</label>
-                <input type="number" step="0.5" min="5" max="7" class="input mono" value="${active.dispensaNota}"
-                  onchange="updateSubjectField('${active.id}','dispensaNota',Math.min(7,Math.max(5,Number(this.value)||5)))">
-              </div>
+              ${inst.supportsDispensa ? `
+                <div class="field">
+                  <label>Nota de Dispensa de Exame (RGCG: 5,0 a 7,0)</label>
+                  <input type="number" step="0.5" min="5" max="7" class="input mono" value="${active.dispensaNota}"
+                    onchange="updateSubjectField('${active.id}','dispensaNota',Math.min(7,Math.max(5,Number(this.value)||5)))">
+                </div>
+              ` : `
+                <div style="padding:9px 12px;border-radius:10px;background:var(--bg-subtle);font-size:12px;color:var(--text-muted);">
+                  Regra USP: Aprovação direta com <strong>MS ≥ 5,0</strong> e frequência ≥ <strong>70%</strong>. Recuperação liberada para <strong>3,0 ≤ MS &lt; 5,0</strong>.
+                </div>
+              `}
 
               ${ag.remainingWeight > 0 ? `
                 <div style="padding:12px;border-radius:12px;background:var(--cyan-soft);border:1px solid rgba(6,182,212,0.25);">
                   <div style="font-weight:700;color:var(--cyan);font-size:12.5px;margin-bottom:4px;">Quanto preciso tirar nas restantes?</div>
                   <div style="font-size:12.5px;">
-                    Para fechar com <strong>5,0</strong>: <strong class="mono">${ag.neededForFive <= 0 ? 'Já garantido!' : ag.neededForFive > 10 ? `${fmtNum(ag.neededForFive, 2)} (Exame)` : fmtNum(ag.neededForFive, 2)}</strong><br>
-                    Para dispensa (<strong>${fmtNum(ag.dispensa, 1)}</strong>): <strong class="mono">${ag.neededForDispensa <= 0 ? 'Já garantido!' : fmtNum(ag.neededForDispensa, 2)}</strong>
+                    Para fechar com <strong>5,0</strong>: <strong class="mono">${ag.neededForFive <= 0 ? 'Já garantido!' : ag.neededForFive > 10 ? `${fmtNum(ag.neededForFive, 2)} (${inst.examName})` : fmtNum(ag.neededForFive, 2)}</strong>
+                    ${inst.supportsDispensa && ag.dispensa > 5.0 ? `<br>Para dispensa (<strong>${fmtNum(ag.dispensa, 1)}</strong>): <strong class="mono">${ag.neededForDispensa <= 0 ? 'Já garantido!' : fmtNum(ag.neededForDispensa, 2)}</strong>` : ''}
                   </div>
                 </div>
               ` : ''}
 
               <div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
-                <div style="font-weight:600;font-size:12.5px;margin-bottom:6px;">Exame Final • MF = (MS + E) / 2 ≥ 5,0</div>
+                <div style="font-weight:600;font-size:12.5px;margin-bottom:6px;">${inst.examName} • MF = (MS + ${inst.examVar}) / 2 ≥ 5,0</div>
                 <div class="faint" style="font-size:12px;margin-bottom:8px;">
-                  ${ag.neededExam !== null ? `Com MS = ${fmtNum(ag.partialAvg, 2)}, você precisa de <strong class="mono" style="color:var(--amber);">${fmtNum(ag.neededExam, 2)}</strong> no Exame.` : 'Lance ao menos uma nota para simular o Exame.'}
+                  ${ag.partialAvg === null
+                    ? `Lance ao menos uma nota para simular ${inst.id === 'usp' ? 'a Recuperação' : 'o Exame'}.`
+                    : (inst.minForExam > 0 && ag.partialAvg < inst.minForExam
+                      ? `<span style="color:var(--rose);">MS atual (${fmtNum(ag.partialAvg, 2)}) está abaixo de ${fmtNum(inst.minForExam, 1)} (mínimo USP para fazer Recuperação).</span>`
+                      : `Com MS = ${fmtNum(ag.partialAvg, 2)}, você precisa de <strong class="mono" style="color:var(--amber);">${fmtNum(ag.neededExam, 2)}</strong> ${inst.id === 'usp' ? 'na Recuperação' : 'no Exame'}.`)}
                 </div>
                 <div class="field">
-                  <label>Nota do Exame (opcional)</label>
+                  <label>Nota ${inst.id === 'usp' ? 'da Recuperação' : 'do Exame'} (opcional)</label>
                   <input type="number" step="0.1" min="0" max="10" placeholder="Ex: 6.0" class="input mono" value="${active.examGrade ?? ''}"
                     onchange="updateExamGrade('${active.id}',this.value)">
                 </div>
@@ -2719,9 +2824,11 @@
     }
 
     /* =========================================================================
-       6. PRESENÇA (75% UNICAMP)
+       6. PRESENÇA (75% UNICAMP / 70% USP)
        ========================================================================= */
     function renderAttendanceView() {
+      const inst = getInstitution();
+      const warnThreshold = inst.minFreq + 7;
       const allItems = [
         ...state.subjects.map(s => ({ ...s, isExtra: false })),
         ...state.extraAttendance.map(e => ({ ...e, isExtra: true }))
@@ -2731,10 +2838,14 @@
         <div class="view-enter">
           <div class="page-header">
             <div>
-              <h1>Controle de Presença (75% UNICAMP)</h1>
-              <p class="page-subtitle">Limite máximo de <strong>25% de faltas</strong> sobre a carga horária semestral (créditos × 15h).</p>
+              <h1>Controle de Presença (${inst.minFreq}% ${inst.name})</h1>
+              <p class="page-subtitle">Limite máximo de <strong>${inst.maxAbsenceLabel} de faltas</strong> sobre a carga horária semestral (créditos × 15h).</p>
             </div>
             <div class="header-actions">
+              <div class="segmented" role="group" aria-label="Alternar frequência UNICAMP ou USP">
+                <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP 75%</button>
+                <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP 70%</button>
+              </div>
               <button type="button" class="btn btn-primary" onclick="openExtraAttendanceModal()">+ Controle Manual Extra</button>
             </div>
           </div>
@@ -2743,7 +2854,7 @@
             <div class="grid grid-2">
               ${allItems.map(item => {
                 const a = calcAttendance(item);
-                const barColor = a.failedByAbsence ? 'var(--rose)' : a.freqPct < 82 ? 'var(--amber)' : 'var(--emerald)';
+                const barColor = a.failedByAbsence ? 'var(--rose)' : a.freqPct < warnThreshold ? 'var(--amber)' : 'var(--emerald)';
                 return `
                   <div class="card">
                     <div class="card-header">
@@ -2753,16 +2864,16 @@
                           ${escapeHtml(item.code)} — ${escapeHtml(item.name)}
                         </div>
                         <div class="faint mono" style="font-size:11.5px;margin-top:2px;">
-                          CH: ${a.total}h • ${a.hpc}h/aula • Teto 25%: ${fmtNum(a.maxMissHours, 1)}h
+                          CH: ${a.total}h • ${a.hpc}h/aula • Teto ${a.maxAbsenceLabel}: ${fmtNum(a.maxMissHours, 1)}h
                         </div>
                       </div>
-                      <span class="badge ${a.failedByAbsence ? 'badge-rose' : a.freqPct < 82 ? 'badge-amber' : 'badge-emerald'}">
+                      <span class="badge ${a.failedByAbsence ? 'badge-rose' : a.freqPct < warnThreshold ? 'badge-amber' : 'badge-emerald'}">
                         ${fmtNum(a.freqPct, 1)}%
                       </span>
                     </div>
 
                     <div class="progress-track" style="height:10px;margin:10px 0;">
-                      <div class="threshold-marker" style="left:75%;" title="Mínimo obrigatório UNICAMP: 75%"></div>
+                      <div class="threshold-marker" style="left:${inst.minFreq}%;" title="Mínimo obrigatório ${inst.name}: ${inst.minFreq}%"></div>
                       <div class="progress-fill" style="width:${a.freqPct}%;background:${barColor};"></div>
                     </div>
 
@@ -2770,7 +2881,7 @@
                       <span>Faltas: <strong class="mono">${fmtNum(a.missed, 1)}h</strong></span>
                       <span style="color:${a.failedByAbsence ? 'var(--rose)' : 'var(--text-muted)'};">
                         ${a.failedByAbsence
-                          ? 'Reprovado por falta!'
+                          ? `Reprovado por falta (<${inst.minFreq}%)!`
                           : `Pode faltar: <strong class="mono">${fmtNum(a.remainingHours, 1)}h (${a.remainingClasses} aula${a.remainingClasses === 1 ? '' : 's'})</strong>`}
                       </span>
                     </div>
