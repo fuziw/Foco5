@@ -1012,12 +1012,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Backup
           </button>
-          <button type="button" class="icon-btn" onclick="document.getElementById('import-file').click()" title="Importar Backup JSON">
+          <button type="button" class="icon-btn" onclick="document.getElementById('import-file').click()" title="Importar Backup (.json ou .md)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Importar
           </button>
         </div>
-        <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+        <input type="file" id="import-file" accept=".json,.md,.markdown,.txt,application/json,text/markdown" style="display:none" onchange="importBackup(event)">
       </div>
     </aside>
 
@@ -1447,8 +1447,9 @@
           <div style="font-weight:700;font-size:13px;">Dados &amp; Nuvem</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn btn-sm" onclick="closeSettingsModal();openCloudModal()">Sincronização Supabase</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="exportMarkdownBackup()">Exportar Backup (.md)</button>
             <button type="button" class="btn btn-sm" onclick="exportBackup()">Exportar Backup (.json)</button>
-            <button type="button" class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importar Backup</button>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importar (.json / .md)</button>
           </div>
         </div>
 
@@ -1710,7 +1711,9 @@
         { group: 'Ações', label: 'Sincronização na Nuvem (Supabase)', action: () => openCloudModal() },
         { group: 'Ações', label: 'Configurações (Universidade, Tema, Backup)', action: () => openSettingsModal() },
         { group: 'Ações', label: 'Alternar Tema Claro / Escuro', action: () => toggleTheme() },
+        { group: 'Ações', label: 'Exportar Backup (.md — Markdown)', action: () => exportMarkdownBackup() },
         { group: 'Ações', label: 'Exportar Backup (.json)', action: () => exportBackup() },
+        { group: 'Ações', label: 'Importar Backup (.json ou .md)', action: () => document.getElementById('import-file').click() },
         ...state.subjects.map(s => ({
           group: 'Disciplinas',
           label: `${s.code} — ${s.name} (Abrir Notas)`,
@@ -1851,7 +1854,7 @@
     });
 
     /* =========================================================================
-       BACKUP EXPORT / IMPORT
+       BACKUP EXPORT / IMPORT (.JSON & .MD)
        ========================================================================= */
     function exportBackup() {
       const today = new Date().toISOString().slice(0, 10);
@@ -1865,20 +1868,176 @@
       showToast(`Backup foco5-backup-${today}.json exportado!`, 'success');
     }
 
+    function exportMarkdownBackup() {
+      const today = new Date().toISOString().slice(0, 10);
+      const inst = getInstitution();
+      const totalCredits = state.subjects.reduce((a, s) => a + (Number(s.credits) || 0), 0);
+      const cr = calcSemesterCR();
+
+      const lines = [
+        `# Foco5 — Backup do Semestre (${today})`,
+        '',
+        `- **Universidade:** ${inst.name} (Média ≥ ${fmtNum(inst.minAvg, 1)} • Frequência ≥ ${inst.minFreq}%)`,
+        `- **Total de Créditos:** ${totalCredits}`,
+        `- **CR Parcial:** ${cr === null ? '—' : fmtNum(cr, 2)}`,
+        `- **Meta Semanal de Estudo:** ${state.weeklyStudyTargetHours}h`,
+        '',
+        '## Disciplinas, Notas & Presença',
+        '',
+        '| Código | Disciplina | Créditos | Bloco | CD Efetivo | Média Final | Frequência | Meta/Sem |',
+        '|---|---|---:|---|---:|---:|---:|---:|'
+      ];
+
+      state.subjects.forEach(s => {
+        const g = calcGrades(s);
+        const a = calcAttendance(s);
+        const cd = calcCD(s);
+        lines.push(`| ${s.code} | ${s.name.replace(/\|/g, '-')} | ${s.credits} | ${s.block} | ${fmtNum(cd.effectiveCD, 2)} | ${g.finalAvg === null ? '—' : fmtNum(g.finalAvg, 2)} | ${fmtNum(a.freqPct, 1)}% (${fmtNum(a.missed, 1)}h/${a.total}h) | ${formatMinutes(s.goalMinutes)} |`);
+      });
+
+      if (state.tasks.length) {
+        lines.push('', '## Tarefas & Revisões', '');
+        state.tasks.forEach(t => {
+          const sub = state.subjects.find(s => s.id === t.subjectId);
+          lines.push(`- [${t.done ? 'x' : ' '}] **${t.title}** (${sub ? sub.code : 'Geral'} • ${t.priority}${t.due ? ` • Prazo: ${t.due}` : ''})`);
+        });
+      }
+
+      lines.push(
+        '',
+        '---',
+        '',
+        '<details>',
+        '<summary>Dados estruturados do Foco5 (para reimportar este .md com 100% dos dados)</summary>',
+        '',
+        '```json foco5-backup',
+        JSON.stringify(state, null, 2),
+        '```',
+        '</details>',
+        ''
+      );
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `foco5-backup-${today}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Backup Markdown foco5-backup-${today}.md exportado!`, 'success');
+    }
+
+    function parseMarkdownBackup(text) {
+      // 1. Try fenced JSON block (```json foco5-backup ... ``` or any ```json ... ```)
+      const jsonFence = text.match(/```(?:json(?:\s+foco5-backup)?)\s*\n([\s\S]*?)```/i);
+      if (jsonFence && jsonFence[1]) {
+        return { mode: 'full', data: JSON.parse(jsonFence[1].trim()) };
+      }
+
+      // 2. Fallback: extract disciplines from Markdown tables or bullet lists
+      const subjects = [];
+      const tasks = [];
+      const seenCodes = new Set();
+
+      const addSubject = (code, name, credits = 4, block = 'Volume') => {
+        const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const cleanName = String(name || '').trim().replace(/^\*\*|\*\*$/g, '').trim();
+        if (!cleanCode || !cleanName || seenCodes.has(cleanCode)) return;
+        seenCodes.add(cleanCode);
+        const cr = Math.max(1, Math.min(12, Number(credits) || 4));
+        subjects.push({
+          code: cleanCode,
+          name: cleanName,
+          credits: cr,
+          block: ['Crítico', 'Volume', 'Gestão'].includes(block) ? block : 'Volume',
+          totalHours: cr * 15
+        });
+      };
+
+      const lines = text.split(/\r?\n/);
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || /^\|?[\s:-]+\|/.test(line)) continue;
+
+        // Task checkbox: - [ ] Title or - [x] Title
+        const taskMatch = line.match(/^[-*]\s*\[( |x|X)\]\s+(.+)$/);
+        if (taskMatch) {
+          tasks.push({
+            id: uid('tsk'),
+            title: taskMatch[2].replace(/\*\*/g, '').trim(),
+            subjectId: '',
+            priority: 'Média',
+            due: '',
+            done: taskMatch[1].toLowerCase() === 'x'
+          });
+          continue;
+        }
+
+        // Markdown table row: | CODE | Name | Credits | ...
+        if (line.startsWith('|') && line.endsWith('|')) {
+          const cols = line.slice(1, -1).split('|').map(c => c.trim().replace(/\*\*/g, ''));
+          if (cols.length >= 2 && /^[A-Z]{1,5}\s*\d{2,4}[A-Z]?$/i.test(cols[0])) {
+            const crMatch = (cols[2] || '').match(/\d+/);
+            addSubject(cols[0].replace(/\s+/g, ''), cols[1], crMatch ? Number(crMatch[0]) : 4, cols[3]);
+            continue;
+          }
+        }
+
+        // Bullet line: - **MA111** — Cálculo I (6 créditos) or - F128: Física I (4 cr)
+        const bulletMatch = line.match(/^[-*+]\s+\*{0,2}([A-Z]{1,5}\s*\d{2,4}[A-Z]?)\*{0,2}\s*(?:[-–—:]|\s+)\s*(.+)$/i);
+        if (bulletMatch) {
+          let rest = bulletMatch[2].trim();
+          let cr = 4;
+          const crFound = rest.match(/\(?\s*(\d{1,2})\s*(?:cr(?:é|e)ditos?|cr)\b\)?/i);
+          if (crFound) {
+            cr = Number(crFound[1]);
+            rest = rest.replace(crFound[0], '').trim();
+          }
+          addSubject(bulletMatch[1].replace(/\s+/g, ''), rest.replace(/[—–-]\s*$/, '').trim(), cr);
+        }
+      }
+
+      if (subjects.length || tasks.length) {
+        return {
+          mode: 'markdown',
+          data: {
+            ...state,
+            subjects: subjects.length ? subjects : state.subjects,
+            tasks: tasks.length ? [...tasks, ...state.tasks] : state.tasks
+          }
+        };
+      }
+      throw new Error('Nenhum dado estruturado ou lista de disciplinas reconhecida no arquivo .md.');
+    }
+
     function importBackup(event) {
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
+        const text = String(reader.result || '').trim();
         try {
-          const parsed = JSON.parse(reader.result);
+          let parsed;
+          let msg = 'Backup importado com sucesso!';
+          if (text.startsWith('{')) {
+            parsed = JSON.parse(text);
+          } else {
+            const res = parseMarkdownBackup(text);
+            parsed = res.data;
+            msg = res.mode === 'full'
+              ? 'Backup Markdown (.md) restaurado completamente!'
+              : `Arquivo Markdown (.md) importado (${parsed.subjects.length} matéria(s))!`;
+          }
           state = normalizeState(parsed);
+          if (state.institutionMode && document.getElementById('onboarding-dialog')?.open) {
+            document.getElementById('onboarding-dialog').close();
+          }
           saveState();
           renderNav();
           renderCurrentView();
-          showToast('Backup importado com sucesso!', 'success');
+          showToast(msg, 'success');
         } catch (err) {
-          showToast('Arquivo JSON inválido.', 'error');
+          showToast(err.message || 'Arquivo inválido. Use um backup .json ou .md válido.', 'error');
         }
       };
       reader.readAsText(file);
@@ -1979,10 +2138,10 @@
                   <img src="./foco5_logo.svg" alt="Foco5" width="32" height="32" style="border-radius:8px;">
                 </div>
                 <h3>Bem-vindo ao Foco5!</h3>
-                <p>O app abre 100% limpo para você montar seu próprio semestre. Cadastre suas disciplinas com créditos ou importe um backup <code>.json</code> pronto.</p>
+                <p>O app abre 100% limpo para você montar seu próprio semestre. Cadastre suas disciplinas com créditos ou importe um backup <code>.json</code> ou <code>.md</code> pronto.</p>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
                   <button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Cadastrar Primeira Disciplina</button>
-                  <button type="button" class="btn" onclick="document.getElementById('import-file').click()">Importar Backup (.json)</button>
+                  <button type="button" class="btn" onclick="document.getElementById('import-file').click()">Importar Backup (.json / .md)</button>
                 </div>
               </div>
             </div>
