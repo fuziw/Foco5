@@ -40,7 +40,7 @@ O **Foco5** é um aplicativo web em arquivo único (`index.html`) com identidade
 - **Coeficiente de Dedicação (CD) & Prioridade Dinâmica:**
   - Calcula o **CD Base** a partir de Carga (`C`), Dificuldade (`D`), Exigência (`E`) e Atenção (`A`).
   - **Priorização Dinâmica por Aproveitamento:** matérias com média parcial abaixo de `5,0` (ou na faixa de atenção `5,0–6,9`) recebem reforço automático no **CD Efetivo**, subindo no ranking e rebalanceando as metas semanais de estudo.
-- **Modo UNICAMP / Modo USP (alternância com 1 clique):**
+- **Escolha Inicial (UNICAMP ou USP) + Configurações:** no primeiro acesso, você escolhe o modelo da sua universidade e ele fica salvo permanentemente (sem poluir a tela), podendo ser alterado depois apenas em **Configurações**:
   - **UNICAMP:** Média final `≥ 5,0`, frequência mínima `75%` (teto de `25%` de faltas), dispensa de exame configurável (`5,0–7,0`) e simulador de **Exame Final** (`MF = (MS + E) / 2 ≥ 5,0`).
   - **USP:** Média final `≥ 5,0`, frequência mínima `70%` (teto de `30%` de faltas), aprovação direta com `MS ≥ 5,0` e simulador de **Recuperação** (`MF = (MS + Rec) / 2 ≥ 5,0` para `3,0 ≤ MS < 5,0`).
 - **Notas & Médias + Controle de Presença:** calculadora de média ponderada, **CR Parcial Ponderado por Créditos**, simulador *"Quanto preciso tirar?"*, carga horária semestral (`créditos × 15h`), marcador visual dinâmico (`75%` ou `70%`) e saldo exato de aulas que ainda podem ser faltadas.

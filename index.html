@@ -962,11 +962,11 @@
         <button type="button" class="icon-btn" onclick="openCloudModal()" aria-label="Sincronização Supabase" title="Sincronização na Nuvem (Supabase)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
         </button>
+        <button type="button" class="icon-btn" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button type="button" class="icon-btn" onclick="openCmdPalette()" aria-label="Busca rápida">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        </button>
-        <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
       </div>
     </header>
@@ -979,11 +979,6 @@
           <div class="brand-title">Foco5</div>
           <div class="brand-sub" id="brand-sub">UNICAMP • 5,0 + 75%</div>
         </div>
-      </div>
-
-      <div class="segmented" id="sidebar-inst-toggle" style="width:100%;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;" role="group" aria-label="Modo institucional">
-        <button type="button" class="seg-btn" data-inst="unicamp" onclick="setInstitutionMode('unicamp')" style="padding:5px 6px;font-size:11.5px;">UNICAMP 75%</button>
-        <button type="button" class="seg-btn" data-inst="usp" onclick="setInstitutionMode('usp')" style="padding:5px 6px;font-size:11.5px;">USP 70%</button>
       </div>
 
       <button type="button" class="cmd-trigger" onclick="openCmdPalette()">
@@ -1009,9 +1004,9 @@
           <span>Matérias: <strong class="mono" id="sb-subjects">0</strong></span>
         </div>
         <div class="footer-actions">
-          <button type="button" class="icon-btn" onclick="toggleTheme()" title="Alternar tema Claro/Escuro">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            Tema
+          <button type="button" class="icon-btn" onclick="openSettingsModal()" title="Configurações">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Config
           </button>
           <button type="button" class="icon-btn" onclick="exportBackup()" title="Exportar Backup JSON">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1082,6 +1077,53 @@
       </button>
     </div>
     <div class="dialog-body" id="cloud-dialog-body"></div>
+  </dialog>
+
+  <!-- Native Modal: Settings (Configurações) -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-head">
+      <h1 id="settings-dialog-title">Configurações</h1>
+      <button type="button" class="icon-btn" onclick="closeSettingsModal()" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="settings-dialog-body"></div>
+  </dialog>
+
+  <!-- Native Modal: First-run University Selection -->
+  <dialog id="onboarding-dialog" closedby="none" aria-labelledby="onboarding-title">
+    <div class="dialog-head" style="justify-content:center;text-align:center;flex-direction:column;gap:8px;padding:22px 20px 14px;">
+      <img src="./foco5_logo.svg" alt="Foco5" width="48" height="48" style="border-radius:12px;">
+      <h1 id="onboarding-title" style="font-size:1.25rem;">Escolha o modelo da sua universidade</h1>
+      <p class="muted" style="margin:0;font-size:12.5px;">Essa escolha define os cálculos de média e presença e não aparece novamente (você pode alterar depois em <strong>Configurações</strong>).</p>
+    </div>
+    <div class="dialog-body" style="padding:18px 20px 22px;">
+      <div class="grid grid-2" style="gap:12px;">
+        <button type="button" class="card" onclick="selectInitialInstitution('unicamp')" style="text-align:left;cursor:pointer;padding:16px;border-color:rgba(16,185,129,0.35);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="font-family:var(--font-display);font-size:1.1rem;">UNICAMP</strong>
+            <span class="badge badge-emerald">5,0 • 75%</span>
+          </div>
+          <div class="muted" style="font-size:12px;line-height:1.45;">
+            • Média final mínima <strong>5,0</strong><br>
+            • Frequência mínima <strong>75%</strong> (teto 25%)<br>
+            • Dispensa configurável + <strong>Exame Final</strong>
+          </div>
+        </button>
+
+        <button type="button" class="card" onclick="selectInitialInstitution('usp')" style="text-align:left;cursor:pointer;padding:16px;border-color:rgba(6,182,212,0.35);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="font-family:var(--font-display);font-size:1.1rem;">USP</strong>
+            <span class="badge badge-cyan">5,0 • 70%</span>
+          </div>
+          <div class="muted" style="font-size:12px;line-height:1.45;">
+            • Média final mínima <strong>5,0</strong><br>
+            • Frequência mínima <strong>70%</strong> (teto 30%)<br>
+            • Aprovação direta + <strong>Recuperação</strong> (MS ≥ 3,0)
+          </div>
+        </button>
+      </div>
+    </div>
   </dialog>
 
   <script>
@@ -1159,7 +1201,7 @@
     function createEmptyState() {
       return {
         version: 1,
-        institutionMode: 'unicamp',
+        institutionMode: null,
         semesterName: 'Meu Semestre',
         weeklyStudyTargetHours: 20,
         cdWeights: { wC: 1, wD: 1.5, wE: 1.5, wA: 1 },
@@ -1177,7 +1219,11 @@
       const base = createEmptyState();
       if (!raw || typeof raw !== 'object') return base;
       const merged = { ...base, ...raw };
-      merged.institutionMode = raw.institutionMode === 'usp' ? 'usp' : 'unicamp';
+      if (raw.institutionMode === 'usp' || raw.institutionMode === 'unicamp') {
+        merged.institutionMode = raw.institutionMode;
+      } else {
+        merged.institutionMode = (Array.isArray(raw.subjects) && raw.subjects.length > 0) ? 'unicamp' : null;
+      }
       merged.cdWeights = { ...base.cdWeights, ...(raw.cdWeights || {}) };
       merged.nextExam = { ...base.nextExam, ...(raw.nextExam || {}) };
       merged.subjects = Array.isArray(raw.subjects) ? raw.subjects.map((s, i) => ({
@@ -1326,8 +1372,94 @@
       saveState();
       renderNav();
       renderCurrentView();
+      if (document.getElementById('settings-dialog')?.open) renderSettingsModal();
       const inst = getInstitution();
       showToast(`Modo ${inst.name} ativado (Média ≥ ${fmtNum(inst.minAvg, 1)} • Frequência ≥ ${inst.minFreq}%)`, 'success');
+    }
+
+    function selectInitialInstitution(mode) {
+      const next = mode === 'usp' ? 'usp' : 'unicamp';
+      state.institutionMode = next;
+      saveState();
+      const dlg = document.getElementById('onboarding-dialog');
+      if (dlg?.open) dlg.close();
+      renderNav();
+      renderCurrentView();
+      const inst = getInstitution();
+      showToast(`Foco5 configurado para ${inst.name} (Média ≥ ${fmtNum(inst.minAvg, 1)} • Frequência ≥ ${inst.minFreq}%).`, 'success');
+    }
+
+    function maybeShowOnboarding() {
+      if (state.institutionMode === 'unicamp' || state.institutionMode === 'usp') return;
+      const dlg = document.getElementById('onboarding-dialog');
+      if (dlg && !dlg.open) dlg.showModal();
+    }
+
+    document.getElementById('onboarding-dialog')?.addEventListener('cancel', e => {
+      if (!state.institutionMode) e.preventDefault();
+    });
+
+    function openSettingsModal() {
+      renderSettingsModal();
+      document.getElementById('settings-dialog').showModal();
+    }
+
+    function closeSettingsModal() {
+      const dlg = document.getElementById('settings-dialog');
+      dlg.close();
+      dlg.returnValue = '';
+    }
+
+    function resetAllData() {
+      if (!confirm('Apagar todas as matérias, notas, horários e tarefas deste navegador?')) return;
+      state = createEmptyState();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      closeSettingsModal();
+      renderNav();
+      renderCurrentView();
+      showToast('Dados resetados!', 'info');
+      maybeShowOnboarding();
+    }
+
+    function renderSettingsModal() {
+      const body = document.getElementById('settings-dialog-body');
+      const inst = getInstitution();
+      const theme = getResolvedTheme();
+      body.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
+          <div style="font-weight:700;font-size:13px;">Modelo da Universidade</div>
+          <div class="faint" style="font-size:12px;">Define o critério oficial de média, frequência mínima e exame/recuperação em todo o app.</div>
+          <div class="segmented" style="width:100%;display:grid;grid-template-columns:1fr 1fr;margin-top:4px;">
+            <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP (5,0 • 75%)</button>
+            <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP (5,0 • 70%)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Aparência</div>
+            <div class="faint" style="font-size:12px;">Tema atual: <strong>${theme === 'dark' ? 'Escuro (Obsidian)' : 'Claro'}</strong></div>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="toggleTheme();renderSettingsModal()">Alternar Tema</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
+          <div style="font-weight:700;font-size:13px;">Dados &amp; Nuvem</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-sm" onclick="closeSettingsModal();openCloudModal()">Sincronização Supabase</button>
+            <button type="button" class="btn btn-sm" onclick="exportBackup()">Exportar Backup (.json)</button>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importar Backup</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--rose-soft);border:1px solid rgba(244,63,94,0.25);">
+          <div>
+            <div style="font-weight:700;font-size:13px;color:var(--rose);">Zona de Perigo</div>
+            <div class="faint" style="font-size:11.5px;">Remove todos os dados locais e reabre a escolha inicial.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" onclick="resetAllData()">Resetar Tudo</button>
+        </div>
+      `;
     }
 
     function calcAttendance(item) {
@@ -1576,8 +1708,7 @@
         { group: 'Ações', label: '+ Novo Bloco de Estudo', action: () => openStudyBlockModal() },
         { group: 'Ações', label: '+ Nova Tarefa / Revisão', action: () => openTaskModal() },
         { group: 'Ações', label: 'Sincronização na Nuvem (Supabase)', action: () => openCloudModal() },
-        { group: 'Ações', label: 'Alternar Modo UNICAMP (5,0 • 75%)', action: () => setInstitutionMode('unicamp') },
-        { group: 'Ações', label: 'Alternar Modo USP (5,0 • 70%)', action: () => setInstitutionMode('usp') },
+        { group: 'Ações', label: 'Configurações (Universidade, Tema, Backup)', action: () => openSettingsModal() },
         { group: 'Ações', label: 'Alternar Tema Claro / Escuro', action: () => toggleTheme() },
         { group: 'Ações', label: 'Exportar Backup (.json)', action: () => exportBackup() },
         ...state.subjects.map(s => ({
@@ -1658,9 +1789,6 @@
       const inst = getInstitution();
       const brandSub = document.getElementById('brand-sub');
       if (brandSub) brandSub.textContent = inst.subtitle;
-      document.querySelectorAll('#sidebar-inst-toggle [data-inst]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.inst === inst.id);
-      });
 
       const pendingTasks = state.tasks.filter(t => !t.done).length;
       const desktopNav = document.getElementById('desktop-nav');
@@ -1838,10 +1966,6 @@
               <p class="page-subtitle">Painel de comando acadêmico • Meta ${inst.name} ≥ ${fmtNum(inst.minAvg, 1)} e Frequência ≥ ${inst.minFreq}%</p>
             </div>
             <div class="header-actions">
-              <div class="segmented" role="group" aria-label="Alternar meta UNICAMP ou USP">
-                <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP 75%</button>
-                <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP 70%</button>
-              </div>
               <button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Nova Matéria</button>
               <button type="button" class="btn" onclick="openTaskModal()">+ Tarefa</button>
               <button type="button" class="btn" onclick="switchTab('pomodoro')">▶ Pomodoro</button>
@@ -2621,12 +2745,6 @@
        ========================================================================= */
     function renderGradesView() {
       const inst = getInstitution();
-      const modeSwitch = `
-        <div class="segmented" role="group" aria-label="Alternar meta UNICAMP ou USP">
-          <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP (5,0 • 75%)</button>
-          <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP (5,0 • 70%)</button>
-        </div>
-      `;
 
       if (!state.subjects.length) {
         return `
@@ -2636,7 +2754,6 @@
                 <h1>Notas & Médias (${inst.name})</h1>
                 <p class="page-subtitle">Calculadora de Média Ponderada, CR Parcial e Simulador de ${inst.examName}.</p>
               </div>
-              <div class="header-actions">${modeSwitch}</div>
             </div>
             <div class="card"><div class="empty-state"><div class="empty-icon">${ICONS.grades}</div><h3>Nenhuma matéria cadastrada</h3><p>Cadastre suas disciplinas para lançar notas e simular aprovação pela regra ${inst.name} (MF ≥ ${fmtNum(inst.minAvg, 1)} e Frequência ≥ ${inst.minFreq}%).</p><button type="button" class="btn btn-primary" onclick="openSubjectModal()">+ Nova Disciplina</button></div></div>
           </div>
@@ -2665,7 +2782,6 @@
               <h1>Notas & Médias (${inst.name})</h1>
               <p class="page-subtitle">Média final mínima <strong>5,0</strong> • ${inst.examName}: <code class="mono">MF = (MS + ${inst.examVar}) / 2 ≥ 5,0</code>${inst.id === 'usp' ? ' (para MS ≥ 3,0)' : ''} • Priorização dinâmica ativa.</p>
             </div>
-            <div class="header-actions">${modeSwitch}</div>
           </div>
 
           <div class="grid grid-4" style="margin-bottom:16px;">
@@ -2842,10 +2958,6 @@
               <p class="page-subtitle">Limite máximo de <strong>${inst.maxAbsenceLabel} de faltas</strong> sobre a carga horária semestral (créditos × 15h).</p>
             </div>
             <div class="header-actions">
-              <div class="segmented" role="group" aria-label="Alternar frequência UNICAMP ou USP">
-                <button type="button" class="seg-btn ${inst.id === 'unicamp' ? 'active' : ''}" onclick="setInstitutionMode('unicamp')">UNICAMP 75%</button>
-                <button type="button" class="seg-btn ${inst.id === 'usp' ? 'active' : ''}" onclick="setInstitutionMode('usp')">USP 70%</button>
-              </div>
               <button type="button" class="btn btn-primary" onclick="openExtraAttendanceModal()">+ Controle Manual Extra</button>
             </div>
           </div>
@@ -3822,6 +3934,9 @@ create policy "Foco5: delete own state" on public.foco5_states for delete using 
           state = normalizeState(data.data);
           state.updatedAt = data.updated_at;
           saveState({ skipCloud: true, preserveTimestamp: true });
+          if (state.institutionMode && document.getElementById('onboarding-dialog')?.open) {
+            document.getElementById('onboarding-dialog').close();
+          }
           renderNav();
           renderCurrentView();
           cloud.lastSyncedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -3979,6 +4094,7 @@ create policy "Foco5: delete own state" on public.foco5_states for delete using 
 
     renderNav();
     renderCurrentView();
+    maybeShowOnboarding();
     window.addEventListener('DOMContentLoaded', () => initCloudSync());
     if (document.readyState !== 'loading') initCloudSync();
   </script>
