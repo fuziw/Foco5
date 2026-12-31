@@ -4253,11 +4253,17 @@
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.foco5_states to authenticated;
 alter table public.foco5_states enable row level security;
-create policy "Foco5: select own state" on public.foco5_states for select using (auth.uid() = user_id);
-create policy "Foco5: insert own state" on public.foco5_states for insert with check (auth.uid() = user_id);
-create policy "Foco5: update own state" on public.foco5_states for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "Foco5: delete own state" on public.foco5_states for delete using (auth.uid() = user_id);`;
+drop policy if exists "Foco5: select own state" on public.foco5_states;
+create policy "Foco5: select own state" on public.foco5_states for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "Foco5: insert own state" on public.foco5_states;
+create policy "Foco5: insert own state" on public.foco5_states for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Foco5: update own state" on public.foco5_states;
+create policy "Foco5: update own state" on public.foco5_states for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Foco5: delete own state" on public.foco5_states;
+create policy "Foco5: delete own state" on public.foco5_states for delete to authenticated using (auth.uid() = user_id);`;
 
     const cloud = {
       client: null,
