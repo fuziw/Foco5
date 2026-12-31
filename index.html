@@ -11,6 +11,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="./assets/foco5_banner_horizontal.jpg">
   <meta name="application-name" content="Foco5">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Foco5">
@@ -18,14 +19,18 @@
   <meta name="color-scheme" content="light dark">
   <script>
     try {
-      const saved = localStorage.getItem('foco5_color_scheme');
-      document.querySelector('meta[name="color-scheme"]').content = saved || 'dark';
+      const saved = localStorage.getItem('foco5_color_scheme') || 'dark';
+      document.querySelector('meta[name="color-scheme"]').content = saved;
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.content = saved === 'light' ? '#f4f6f9' : '#09090b';
     } catch (_) {
       document.querySelector('meta[name="color-scheme"]').content = 'dark';
     }
   </script>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="icon" type="image/png" href="./foco5_logo.png">
-  <link rel="apple-touch-icon" href="./foco5_logo.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -76,6 +81,11 @@
 
     *, *::before, *::after { box-sizing: border-box; }
 
+    html {
+      scroll-padding-top: calc(var(--mobile-header-h) + env(safe-area-inset-top, 0px) + 12px);
+      scroll-padding-bottom: calc(var(--mobile-dock-h) + env(safe-area-inset-bottom, 0px) + 16px);
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -86,6 +96,7 @@
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      overflow-wrap: break-word;
     }
 
     body {
@@ -99,6 +110,7 @@
       font-family: var(--font-display);
       letter-spacing: -0.02em;
       margin: 0;
+      text-wrap: balance;
     }
 
     button, input, select, textarea {
@@ -110,6 +122,8 @@
       cursor: pointer;
       border: none;
       background: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -273,8 +287,16 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
     }
+    .footer-actions .icon-btn {
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 4px;
+      font-size: 11px;
+      line-height: 1.1;
+    }
 
     .icon-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -286,57 +308,154 @@
       color: var(--text-muted);
       font-size: 12px;
       font-weight: 500;
-      transition: all 0.16s ease;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
     }
     .icon-btn:hover {
       background: var(--bg-hover);
       color: var(--text);
       border-color: var(--border-strong);
     }
-    .icon-btn svg { width: 15px; height: 15px; }
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .sidebar-close-btn {
+      display: none;
+      margin-left: auto;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 55;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sidebar-backdrop.open {
+      display: block;
+      opacity: 1;
+      pointer-events: auto;
+    }
 
     /* Mobile Header & Dock */
     .mobile-header {
       display: none;
       position: fixed;
       inset: 0 0 auto 0;
-      height: var(--mobile-header-h);
+      height: auto;
+      min-height: calc(var(--mobile-header-h) + env(safe-area-inset-top, 0px));
       background: var(--bg-glass);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
-      padding: 0 14px;
+      padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       z-index: 45;
+    }
+    .mobile-header-left,
+    .mobile-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .mobile-header-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.2);
+    }
+    .mobile-header-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .mobile-header .icon-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .mobile-header .icon-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    .mobile-cloud-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-faint);
+      box-shadow: 0 0 0 2px var(--bg-subtle);
+      pointer-events: none;
     }
 
     .mobile-dock {
       display: none;
       position: fixed;
       inset: auto 0 0 0;
-      height: var(--mobile-dock-h);
+      height: auto;
+      min-height: calc(var(--mobile-dock-h) + env(safe-area-inset-bottom, 0px));
       background: var(--bg-glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid var(--border);
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
       z-index: 45;
-      justify-content: space-around;
-      align-items: center;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 4px;
     }
     .dock-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 52px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      padding: 5px 8px;
-      border-radius: 10px;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      border-radius: 12px;
       color: var(--text-muted);
-      font-size: 10.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.1;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
-    .dock-btn svg { width: 19px; height: 19px; }
+    .dock-btn svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .dock-btn:active { transform: scale(0.95); }
     .dock-btn.active { color: var(--cyan); background: var(--cyan-soft); }
 
     /* Main Content */
@@ -390,17 +509,26 @@
       border-radius: var(--radius-sm);
       font-weight: 600;
       font-size: 13px;
+      line-height: 1.25;
       border: 1px solid var(--border);
       background: var(--bg-elevated);
       color: var(--text);
-      transition: all 0.16s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease, filter 0.16s ease;
       white-space: nowrap;
     }
-    .btn svg { width: 15px; height: 15px; }
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: block;
+    }
     .btn:hover {
       background: var(--bg-hover);
       border-color: var(--border-strong);
       transform: translateY(-1px);
+    }
+    .btn:active {
+      transform: scale(0.97);
     }
     .btn-primary {
       background: linear-gradient(135deg, #06b6d4, #10b981);
@@ -422,8 +550,8 @@
       background: rgba(244, 63, 94, 0.22);
       border-color: rgba(244, 63, 94, 0.45);
     }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 8px; }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; }
+    .btn-xs { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
 
     /* Glass Cards with Cursor Glow */
     .card {
@@ -933,26 +1061,105 @@
     }
 
     /* Responsive */
+    @media (pointer: coarse) {
+      .btn { min-height: 44px; padding: 10px 15px; font-size: 13.5px; }
+      .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+      .btn-xs { min-height: 36px; min-width: 36px; padding: 6px 10px; font-size: 12px; }
+      .icon-btn { min-height: 42px; min-width: 42px; }
+      .nav-item { min-height: 44px; padding: 10px 12px; font-size: 14px; }
+      .nav-item svg { width: 20px; height: 20px; }
+      .cmd-item { min-height: 44px; padding: 11px 14px; }
+    }
+
     @media (max-width: 1080px) {
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .bento-hero { grid-template-columns: 1fr; }
     }
     @media (max-width: 860px) {
+      body {
+        background-attachment: scroll;
+      }
       .sidebar {
+        width: min(304px, 85vw);
+        padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
         transform: translateX(-100%);
-        transition: transform 0.22s ease;
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
         z-index: 60;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       }
       .sidebar.open { transform: translateX(0); }
+      .sidebar-close-btn { display: inline-flex; }
+      .sidebar .brand img { width: 44px; height: 44px; border-radius: 12px; }
+      .sidebar .nav-item { min-height: 44px; padding: 10px 12px; font-size: 14.5px; gap: 12px; }
+      .sidebar .nav-item svg { width: 20px; height: 20px; }
+      .sidebar .footer-actions .icon-btn { min-height: 54px; font-size: 11.5px; }
+      .sidebar .footer-actions .icon-btn svg { width: 19px; height: 19px; }
       .mobile-header { display: flex; }
       .mobile-dock { display: flex; }
       .main {
         margin-left: 0;
-        padding: calc(var(--mobile-header-h) + 18px) 14px calc(var(--mobile-dock-h) + 28px);
+        padding: calc(var(--mobile-header-h) + env(safe-area-inset-top, 0px) + 16px) max(14px, env(safe-area-inset-right, 0px)) calc(var(--mobile-dock-h) + env(safe-area-inset-bottom, 0px) + 28px) max(14px, env(safe-area-inset-left, 0px));
       }
+      .page-header {
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .page-header h1 { font-size: 1.4rem; }
+      .header-actions {
+        width: 100%;
+        gap: 8px;
+      }
+      .header-actions .btn {
+        flex: 1 1 auto;
+        white-space: normal;
+        text-align: center;
+      }
+      .btn {
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+      }
+      .btn svg { width: 18px; height: 18px; }
+      .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+      .btn-xs { min-height: 36px; min-width: 36px; padding: 6px 10px; font-size: 12px; }
+      .card { padding: 15px 14px; border-radius: 16px; }
       .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-      .mini-pomo { bottom: calc(var(--mobile-dock-h) + 12px); right: 12px; }
+      .mini-pomo {
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: calc(var(--mobile-dock-h) + env(safe-area-inset-bottom, 0px) + 10px);
+        justify-content: space-between;
+        padding: 10px 12px;
+      }
+      .toast-stack {
+        top: calc(var(--mobile-header-h) + env(safe-area-inset-top, 0px) + 10px);
+        left: 12px;
+        right: 12px;
+      }
+      dialog {
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+      }
+      .dialog-head { padding: 14px 16px; }
+      .dialog-body { padding: 15px 16px; }
+      .dialog-foot {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        gap: 8px;
+      }
+      .dialog-foot .btn {
+        min-height: 44px;
+        flex: 1 1 auto;
+      }
+    }
+    @media (max-width: 380px) {
+      .mobile-header-title { font-size: 1.05rem; }
+      .mobile-header-logo { width: 32px; height: 32px; }
+      .mobile-header .icon-btn { width: 38px; height: 38px; }
+      .dock-btn { font-size: 10px; padding: 5px 2px; }
+      .dock-btn svg { width: 20px; height: 20px; }
     }
   </style>
 </head>
@@ -960,39 +1167,45 @@
   <div class="app-shell">
     <!-- Mobile Header -->
     <header class="mobile-header">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <button type="button" class="icon-btn" id="mobile-menu-btn" aria-label="Abrir menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <div class="mobile-header-left">
+        <button type="button" class="icon-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <img src="./foco5_logo.png" alt="Foco5" width="38" height="38" style="border-radius:10px;">
-        <strong style="font-family:var(--font-display);font-size:1.12rem;">Foco5</strong>
+        <img src="./foco5_logo.png" alt="Foco5" width="36" height="36" class="mobile-header-logo">
+        <strong class="mobile-header-title">Foco5</strong>
       </div>
-      <div style="display:flex;gap:6px;">
+      <div class="mobile-header-actions">
         <button type="button" class="icon-btn" onclick="openCloudModal()" aria-label="Sincronização Supabase" title="Sincronização na Nuvem (Supabase)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span class="mobile-cloud-dot" id="mobile-cloud-dot" aria-hidden="true"></span>
         </button>
         <button type="button" class="icon-btn" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <button type="button" class="icon-btn" onclick="openCmdPalette()" aria-label="Busca rápida">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <button type="button" class="icon-btn" onclick="openCmdPalette()" aria-label="Busca rápida" title="Busca rápida">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
       </div>
     </header>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
     <!-- Desktop Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <img src="./foco5_logo.png" alt="Logo Foco5" width="52" height="52">
-        <div>
+        <div style="min-width:0;">
           <div class="brand-title">Foco5</div>
           <div class="brand-sub" id="brand-sub">UNICAMP • 5,0 + 75%</div>
         </div>
+        <button type="button" class="icon-btn sidebar-close-btn" id="sidebar-close-btn" aria-label="Fechar menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <button type="button" class="cmd-trigger" onclick="openCmdPalette()">
         <span style="display:flex;align-items:center;gap:7px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           Busca rápida...
         </span>
         <span class="kbd">Ctrl K</span>
@@ -1871,9 +2084,18 @@
       if (elS) elS.textContent = state.subjects.length;
     }
 
+    function setMobileSidebarOpen(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (sb) sb.classList.toggle('open', open);
+      if (bd) bd.classList.toggle('open', open);
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
     function switchTab(tabId) {
       currentTab = tabId;
-      document.getElementById('sidebar').classList.remove('open');
+      setMobileSidebarOpen(false);
       renderNav();
       renderCurrentView();
       updateMiniPomodoroVisibility();
@@ -1881,7 +2103,15 @@
     }
 
     document.getElementById('mobile-menu-btn').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('open');
+      const isOpen = document.getElementById('sidebar').classList.contains('open');
+      setMobileSidebarOpen(!isOpen);
+    });
+    document.getElementById('sidebar-close-btn').addEventListener('click', () => setMobileSidebarOpen(false));
+    document.getElementById('sidebar-backdrop').addEventListener('click', () => setMobileSidebarOpen(false));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.getElementById('sidebar').classList.contains('open')) {
+        setMobileSidebarOpen(false);
+      }
     });
 
     // Cursor glow effect on glass cards
@@ -2241,26 +2471,26 @@
               </div>
             </div>
 
-            <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
-              <div>
+            <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+              <div style="min-width:0;flex:1;">
                 <div class="kpi-label">Saúde do Semestre</div>
                 <div style="font-size:1.1rem;font-weight:700;font-family:var(--font-display);margin-top:4px;">
                   ${health >= 80 ? 'Ritmo Excelente' : health >= 55 ? 'Atenção Moderada' : 'Alerta de Risco'}
                 </div>
                 <p class="muted" style="font-size:12.5px;margin:6px 0 12px;">Combina presença ≥${inst.minFreq}%, médias ≥${fmtNum(inst.minAvg, 1)} e progresso semanal.</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-xs" onclick="openExamModal()">
+                  <button type="button" class="btn btn-xs" style="white-space:normal;text-align:left;" onclick="openExamModal()">
                     📅 ${state.nextExam?.title ? escapeHtml(state.nextExam.title) : 'Próxima Prova'} (${examDaysText})
                   </button>
                 </div>
               </div>
-              <div style="position:relative;width:104px;height:104px;flex-shrink:0;">
-                <svg viewBox="0 0 100 100" width="104" height="104" style="transform:rotate(-90deg);">
+              <div style="position:relative;width:96px;height:96px;flex-shrink:0;">
+                <svg viewBox="0 0 100 100" width="96" height="96" style="transform:rotate(-90deg);display:block;">
                   <circle cx="50" cy="50" r="42" fill="none" stroke="var(--bg-subtle)" stroke-width="8"/>
                   <circle cx="50" cy="50" r="42" fill="none" stroke="${ringColor}" stroke-width="8" stroke-linecap="round"
                     stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}"/>
                 </svg>
-                <div class="mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;">
+                <div class="mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;">
                   ${health}%
                 </div>
               </div>
@@ -4289,8 +4519,8 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
     function setCloudStatus(status, labelText) {
       cloud.status = status;
       const dot = document.getElementById('cloud-status-dot');
+      const mobileDot = document.getElementById('mobile-cloud-dot');
       const lbl = document.getElementById('cloud-status-label');
-      if (!dot || !lbl) return;
       const colors = {
         local: 'var(--text-faint)',
         ready: 'var(--amber)',
@@ -4298,13 +4528,17 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
         synced: 'var(--emerald)',
         error: 'var(--rose)'
       };
-      dot.style.background = colors[status] || 'var(--text-faint)';
-      lbl.textContent = labelText || (
-        status === 'synced' ? 'Nuvem: Sincronizado' :
-        status === 'syncing' ? 'Sincronizando...' :
-        status === 'ready' ? 'Supabase: Entrar' :
-        status === 'error' ? 'Nuvem: Erro' : 'Supabase: Local'
-      );
+      const color = colors[status] || 'var(--text-faint)';
+      if (dot) dot.style.background = color;
+      if (mobileDot) mobileDot.style.background = color;
+      if (lbl) {
+        lbl.textContent = labelText || (
+          status === 'synced' ? 'Nuvem: Sincronizado' :
+          status === 'syncing' ? 'Sincronizando...' :
+          status === 'ready' ? 'Supabase: Entrar' :
+          status === 'error' ? 'Nuvem: Erro' : 'Supabase: Local'
+        );
+      }
     }
 
     async function initCloudSync() {
