@@ -4245,8 +4245,8 @@
        ========================================================================= */
     const SUPABASE_CFG_KEY = 'foco5_supabase_config';
     // Opcional: preencha abaixo se quiser deixar seu projeto Supabase fixo para todos os usuários do site
-    const DEFAULT_SUPABASE_URL = '';
-    const DEFAULT_SUPABASE_ANON_KEY = '';
+    const DEFAULT_SUPABASE_URL = 'https://kidcbvxwgiwgxwojshmc.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_PzT2EVMeu6kbp06f7cMGTw_x62B0PjS';
 
     const SUPABASE_SQL_SNIPPET = `create table if not exists public.foco5_states (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -4448,10 +4448,14 @@ create policy "Foco5: delete own state" on public.foco5_states for delete using 
       dlg.returnValue = '';
     }
 
+    function normalizeSupabaseUrl(raw) {
+      return String(raw || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    }
+
     function saveSupabaseConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const url = String(fd.get('url') || '').trim().replace(/\/$/, '');
+      const url = normalizeSupabaseUrl(fd.get('url'));
       const anonKey = String(fd.get('anonKey') || '').trim();
       if (!url.startsWith('https://') || !anonKey) {
         showToast('Informe uma Project URL (https://...) e a Publishable/Anon Key válidas.', 'warn');
