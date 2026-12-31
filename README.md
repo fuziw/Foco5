@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./foco5_logo.png" alt="Foco5 Logo" width="112" height="112" />
+  <img src="./assets/foco5_banner_horizontal.jpg" alt="Foco5 — Planejamento de Estudos" width="100%" />
 </p>
 
 <h1 align="center">Foco5</h1>
@@ -66,8 +66,11 @@ O **Foco5** é um aplicativo web em arquivo único (`index.html`) com identidade
 
 ```text
 Foco5/
-├── index.html          # Aplicação completa (HTML + CSS + JS + D3.js + Supabase)
-├── foco5_logo.png      # Logo oficial e favicon
-├── supabase_schema.sql # Script SQL da tabela + políticas RLS para o Supabase
-└── README.md           # Documentação do projeto
+├── index.html                        # Aplicação completa (HTML + CSS + JS + D3.js + Supabase)
+├── foco5_logo.png                    # Logo oficial e favicon
+├── assets/
+│   ├── foco5_banner_horizontal.jpg   # Banner horizontal (README e Open Graph)
+│   └── foco5_banner_centered.jpg     # Banner centralizado (divulgação / destaque)
+├── supabase_schema.sql               # Script SQL da tabela + políticas RLS para o Supabase
+└── README.md                         # Documentação do projeto
 ```
