@@ -1060,6 +1060,174 @@
       flex-shrink: 0;
     }
 
+    /* Auth Modal UI (Entrar / Criar Conta) */
+    .auth-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 4px 4px 2px;
+    }
+    .auth-hero-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.25);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+    .auth-hero h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .auth-hero p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      max-width: 340px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .auth-tab {
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .auth-tab:hover { color: var(--text); }
+    .auth-tab.active {
+      background: var(--bg-elevated);
+      color: var(--cyan);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border-strong);
+    }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .auth-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .auth-input-icon {
+      position: absolute;
+      left: 12px;
+      width: 17px;
+      height: 17px;
+      color: var(--text-faint);
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .auth-input-wrap .input {
+      width: 100%;
+      padding: 11px 12px 11px 38px;
+      min-height: 44px;
+      border-radius: 11px;
+      font-size: 14px;
+    }
+    .auth-input-wrap.has-toggle .input {
+      padding-right: 46px;
+    }
+    .auth-pw-toggle {
+      position: absolute;
+      right: 4px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .auth-pw-toggle:hover {
+      background: var(--bg-hover);
+      color: var(--text);
+    }
+    .auth-pw-toggle svg { width: 18px; height: 18px; display: block; }
+    .auth-submit {
+      width: 100%;
+      min-height: 46px;
+      font-size: 14px;
+      border-radius: 12px;
+      margin-top: 2px;
+    }
+    .auth-link-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+    .auth-link-btn:hover { text-decoration: underline; }
+    .auth-footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .auth-alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      background: var(--rose-soft);
+      color: var(--rose);
+      border: 1px solid rgba(244, 63, 94, 0.28);
+    }
+    .auth-alert.info {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+    .auth-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .auth-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(16, 185, 129, 0.22));
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--cyan);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     /* Responsive */
     @media (pointer: coarse) {
       .btn { min-height: 44px; padding: 10px 15px; font-size: 13.5px; }
@@ -1296,10 +1464,10 @@
     <div class="dialog-head">
       <div style="display:flex;align-items:center;gap:10px;">
         <img src="./foco5_logo.png" alt="Foco5" width="28" height="28" style="border-radius:7px;">
-        <h1 id="cloud-dialog-title">Sincronização na Nuvem (Supabase)</h1>
+        <h1 id="cloud-dialog-title">Conta Foco5 &amp; Nuvem</h1>
       </div>
       <button type="button" class="icon-btn" onclick="closeCloudModal()" aria-label="Fechar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="dialog-body" id="cloud-dialog-body"></div>
@@ -4715,14 +4883,66 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
       showToast('Projeto Supabase desconectado deste navegador.', 'info');
     }
 
+    let cloudAuthMode = 'signin'; // 'signin' | 'signup'
+    let cloudAuthBusy = false;
+    let cloudAuthInfo = '';
+
+    function translateAuthError(msg) {
+      const text = String(msg || '');
+      if (/invalid login credentials/i.test(text)) return 'E-mail ou senha incorretos. Confira seus dados e tente novamente.';
+      if (/user already registered/i.test(text)) return 'Este e-mail já está cadastrado. Troque para a aba "Entrar".';
+      if (/email not confirmed/i.test(text)) return 'Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada.';
+      if (/at least 6 characters/i.test(text)) return 'A senha precisa ter pelo menos 6 caracteres.';
+      if (/unable to validate email|invalid email/i.test(text)) return 'Informe um endereço de e-mail válido.';
+      if (/rate limit/i.test(text)) return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+      return text || 'Não foi possível autenticar agora. Tente novamente.';
+    }
+
+    function setCloudAuthMode(mode) {
+      cloudAuthMode = mode === 'signup' ? 'signup' : 'signin';
+      cloud.lastError = '';
+      cloudAuthInfo = '';
+      const currentEmail = document.getElementById('sb-email')?.value || '';
+      renderCloudModal(currentEmail);
+      document.getElementById('sb-email')?.focus();
+    }
+
+    function toggleAuthPasswordVisibility() {
+      const input = document.getElementById('sb-password');
+      const btn = document.getElementById('sb-pw-toggle');
+      if (!input || !btn) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+      btn.innerHTML = show
+        ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.58"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+
+    async function handleSupabaseAuthSubmit(e) {
+      if (e) e.preventDefault();
+      await handleSupabaseAuth(cloudAuthMode);
+    }
+
     async function handleSupabaseAuth(mode) {
+      if (cloudAuthBusy) return;
       const email = document.getElementById('sb-email')?.value.trim();
-      const password = document.getElementById('sb-password')?.value;
+      const password = document.getElementById('sb-password')?.value || '';
       if (!email || !password || password.length < 6) {
-        showToast('Informe um e-mail válido e senha com pelo menos 6 caracteres.', 'warn');
+        cloud.lastError = 'Informe um e-mail válido e uma senha com pelo menos 6 caracteres.';
+        renderCloudModal(email);
         return;
       }
-      if (!cloud.client) return;
+      if (!cloud.client) {
+        cloud.lastError = 'Conexão com a nuvem indisponível no momento.';
+        renderCloudModal(email);
+        return;
+      }
+      cloudAuthBusy = true;
+      cloud.lastError = '';
+      cloudAuthInfo = '';
+      renderCloudModal(email);
       try {
         setCloudStatus('syncing', 'Autenticando...');
         const res = mode === 'signup'
@@ -4730,26 +4950,62 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
           : await cloud.client.auth.signInWithPassword({ email, password });
         if (res.error) throw res.error;
         if (mode === 'signup' && !res.data.session) {
-          showToast('Conta criada! Verifique seu e-mail para confirmar (ou desative confirmação no Supabase).', 'success');
+          cloudAuthInfo = 'Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.';
           setCloudStatus('ready', 'Supabase: Entrar');
+          showToast('Conta criada! Verifique seu e-mail.', 'success');
         } else {
+          cloudAuthInfo = '';
           showToast(mode === 'signup' ? 'Conta criada e conectada!' : 'Login realizado com sucesso!', 'success');
         }
       } catch (err) {
-        cloud.lastError = err.message || 'Erro de autenticação';
+        cloud.lastError = translateAuthError(err.message);
         setCloudStatus('error', 'Nuvem: Erro');
         showToast(cloud.lastError, 'error');
+      } finally {
+        cloudAuthBusy = false;
+        renderCloudModal(email);
       }
-      renderCloudModal();
+    }
+
+    async function handleForgotPassword() {
+      const email = document.getElementById('sb-email')?.value.trim();
+      if (!email) {
+        cloud.lastError = 'Digite seu e-mail acima para receber o link de redefinição de senha.';
+        cloudAuthInfo = '';
+        renderCloudModal();
+        document.getElementById('sb-email')?.focus();
+        return;
+      }
+      if (!cloud.client || cloudAuthBusy) return;
+      cloudAuthBusy = true;
+      cloud.lastError = '';
+      cloudAuthInfo = '';
+      renderCloudModal(email);
+      try {
+        const { error } = await cloud.client.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) throw error;
+        cloudAuthInfo = `Enviamos um link de recuperação para ${email}. Verifique sua caixa de entrada e spam.`;
+        showToast('Link de recuperação enviado!', 'success');
+      } catch (err) {
+        cloud.lastError = translateAuthError(err.message);
+        showToast(cloud.lastError, 'error');
+      } finally {
+        cloudAuthBusy = false;
+        renderCloudModal(email);
+      }
     }
 
     async function handleSupabaseSignOut() {
       if (!cloud.client) return;
       await cloud.client.auth.signOut();
       cloud.user = null;
+      cloud.lastError = '';
+      cloudAuthInfo = '';
       setCloudStatus('ready', 'Supabase: Entrar');
       renderCloudModal();
-      showToast('Você saiu da sua conta Supabase.', 'info');
+      showToast('Você saiu da sua conta Foco5.', 'info');
     }
 
     function copySupabaseSQL() {
@@ -4758,42 +5014,98 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
         .catch(() => showToast('Copie o SQL no arquivo supabase_schema.sql do repositório.', 'info'));
     }
 
-    function renderCloudModal() {
+    function renderCloudModal(preservedEmail = '') {
       const body = document.getElementById('cloud-dialog-body');
       const cfg = getSupabaseConfig();
       const hasConfig = Boolean(cfg.url && cfg.anonKey);
 
-      body.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-subtle);">
-          <div>
-            <div style="font-weight:700;font-size:13px;">Status: ${cloud.user ? `Conectado (${escapeHtml(cloud.user.email)})` : hasConfig ? 'Projeto configurado — faça login' : 'Modo Local (apenas navegador)'}</div>
-            <div class="faint mono" style="font-size:11.5px;">${cloud.lastSyncedAt ? `Última sincronização: ${cloud.lastSyncedAt}` : 'Auto-sync ativa automaticamente após o login'}</div>
+      if (cloud.user) {
+        const email = cloud.user.email || 'Usuário';
+        const initial = email.charAt(0).toUpperCase();
+        body.innerHTML = `
+          <div class="auth-profile-card">
+            <div class="auth-avatar" aria-hidden="true">${escapeHtml(initial)}</div>
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;font-size:14px;overflow-wrap:anywhere;">${escapeHtml(email)}</div>
+              <div class="faint mono" style="font-size:11.5px;margin-top:2px;">
+                ${cloud.lastSyncedAt ? `Última sincronização: ${cloud.lastSyncedAt}` : 'Auto-sync ativo em tempo real'}
+              </div>
+            </div>
+            <span class="badge ${cloud.status === 'synced' ? 'badge-emerald' : cloud.status === 'error' ? 'badge-rose' : cloud.status === 'syncing' ? 'badge-cyan' : 'badge-neutral'}">
+              ${cloud.status === 'synced' ? 'Sincronizado' : cloud.status === 'error' ? 'Erro' : cloud.status === 'syncing' ? 'Sincronizando' : 'Conectado'}
+            </span>
           </div>
-          <span class="badge ${cloud.status === 'synced' ? 'badge-emerald' : cloud.status === 'error' ? 'badge-rose' : cloud.status === 'syncing' ? 'badge-cyan' : 'badge-neutral'}">
-            ${cloud.status === 'synced' ? 'Sincronizado' : cloud.status === 'error' ? 'Erro' : cloud.status === 'syncing' ? 'Sincronizando' : 'Offline'}
-          </span>
+
+          ${cloud.lastError ? `<div class="auth-alert" role="alert"><span>⚠️</span><span>${escapeHtml(cloud.lastError)}</span></div>` : ''}
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn btn-primary auth-submit" onclick="syncWithCloud(true)">↻ Sincronizar Agora</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" class="btn btn-sm" onclick="pushToCloud(false)">↑ Enviar para Nuvem</button>
+              <button type="button" class="btn btn-sm" onclick="pullFromCloud(false)">↓ Baixar da Nuvem</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" style="width:100%;margin-top:2px;" onclick="handleSupabaseSignOut()">Sair da Conta</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!hasConfig) {
+        body.innerHTML = `<div class="auth-alert" role="alert"><span>⚠️</span><span>Sincronização na nuvem indisponível no momento.</span></div>`;
+        return;
+      }
+
+      const isSignup = cloudAuthMode === 'signup';
+      body.innerHTML = `
+        <div class="auth-hero">
+          <img src="./foco5_logo.png" alt="Foco5" width="52" height="52" class="auth-hero-logo">
+          <h2>${isSignup ? 'Crie sua conta Foco5' : 'Bem-vindo de volta'}</h2>
+          <p>${isSignup ? 'Salve sua grade, notas, presença e agenda na nuvem para acessar no celular e no computador.' : 'Entre para sincronizar seus estudos automaticamente em todos os seus aparelhos.'}</p>
         </div>
 
-        ${cloud.lastError ? `<div style="padding:9px 12px;border-radius:10px;background:var(--rose-soft);color:var(--rose);font-size:12px;">⚠️ ${escapeHtml(cloud.lastError)}</div>` : ''}
+        <div class="auth-tabs" role="tablist" aria-label="Modo de acesso">
+          <button type="button" role="tab" aria-selected="${!isSignup}" class="auth-tab ${!isSignup ? 'active' : ''}" onclick="setCloudAuthMode('signin')">Entrar</button>
+          <button type="button" role="tab" aria-selected="${isSignup}" class="auth-tab ${isSignup ? 'active' : ''}" onclick="setCloudAuthMode('signup')">Criar Conta</button>
+        </div>
 
-        ${cloud.user ? `
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="syncWithCloud(true)">↻ Sincronizar Agora</button>
-            <button type="button" class="btn btn-sm" onclick="pushToCloud(false)">↑ Enviar para Nuvem</button>
-            <button type="button" class="btn btn-sm" onclick="pullFromCloud(false)">↓ Baixar da Nuvem</button>
-            <button type="button" class="btn btn-sm btn-danger" style="margin-left:auto;" onclick="handleSupabaseSignOut()">Sair</button>
-          </div>
-        ` : hasConfig ? `
-          <div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-subtle);">
-            <div style="font-weight:700;font-size:13.5px;">Entrar ou Criar Conta</div>
-            <div class="field"><label>E-mail</label><input id="sb-email" type="email" class="input" placeholder="voce@email.com" autocomplete="email"></div>
-            <div class="field"><label>Senha (mín. 6 caracteres)</label><input id="sb-password" type="password" class="input" placeholder="••••••••" autocomplete="current-password"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="handleSupabaseAuth('signin')">Entrar</button>
-              <button type="button" class="btn btn-sm" onclick="handleSupabaseAuth('signup')">Criar Conta</button>
+        ${cloud.lastError ? `<div class="auth-alert" role="alert"><span>⚠️</span><span>${escapeHtml(cloud.lastError)}</span></div>` : ''}
+        ${cloudAuthInfo ? `<div class="auth-alert info" role="status"><span>✓</span><span>${escapeHtml(cloudAuthInfo)}</span></div>` : ''}
+
+        <form class="auth-form" onsubmit="handleSupabaseAuthSubmit(event)">
+          <div class="field">
+            <label for="sb-email">E-mail</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <input id="sb-email" name="email" type="email" class="input" placeholder="voce@email.com" value="${escapeHtml(preservedEmail)}" autocomplete="username" spellcheck="false" enterkeyhint="next" required>
             </div>
           </div>
-        ` : ''}
+
+          <div class="field">
+            <div class="auth-field-head">
+              <label for="sb-password">Senha</label>
+              ${!isSignup ? `<button type="button" class="auth-link-btn" onclick="handleForgotPassword()">Esqueci minha senha</button>` : ''}
+            </div>
+            <div class="auth-input-wrap has-toggle">
+              <svg class="auth-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="sb-password" name="password" type="password" class="input" placeholder="${isSignup ? 'Mínimo de 6 caracteres' : 'Sua senha'}" autocomplete="${isSignup ? 'new-password' : 'current-password'}" minlength="6" enterkeyhint="done" required>
+              <button type="button" id="sb-pw-toggle" class="auth-pw-toggle" onclick="toggleAuthPasswordVisibility()" aria-label="Mostrar senha" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            ${isSignup ? `<span class="faint" style="font-size:11.5px;">Use pelo menos 6 caracteres. Seus dados ficam protegidos e privados na sua conta.</span>` : ''}
+          </div>
+
+          <button type="submit" class="btn btn-primary auth-submit" ${cloudAuthBusy ? 'disabled' : ''}>
+            ${cloudAuthBusy ? (isSignup ? 'Criando conta...' : 'Entrando...') : (isSignup ? 'Criar Conta Gratuita' : 'Entrar na Conta')}
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          ${isSignup
+            ? `Já tem uma conta? <button type="button" class="auth-link-btn" onclick="setCloudAuthMode('signin')">Entrar agora</button>`
+            : `Ainda não tem conta? <button type="button" class="auth-link-btn" onclick="setCloudAuthMode('signup')">Criar conta</button>`
+          }
+        </div>
       `;
     }
 
