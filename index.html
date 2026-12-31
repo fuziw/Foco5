@@ -4474,9 +4474,8 @@
        SUPABASE CLOUD SYNC (AUTH + AUTO-SYNC + RLS)
        ========================================================================= */
     const SUPABASE_CFG_KEY = 'foco5_supabase_config';
-    // Mantido vazio por segurança: cada usuário informa sua Project URL e chave localmente (salvas apenas no navegador)
-    const DEFAULT_SUPABASE_URL = '';
-    const DEFAULT_SUPABASE_ANON_KEY = '';
+    const DEFAULT_SUPABASE_URL = 'https://kidcbvxwgiwgxwojshmc.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_PzT2EVMeu6kbp06f7cMGTw_x62B0PjS';
 
     const SUPABASE_SQL_SNIPPET = `create table if not exists public.foco5_states (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -4795,28 +4794,6 @@ create policy "Foco5: delete own state" on public.foco5_states for delete to aut
             </div>
           </div>
         ` : ''}
-
-        <details ${!hasConfig ? 'open' : ''} style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-          <summary style="cursor:pointer;font-weight:600;font-size:13px;">Configurar Projeto Supabase &amp; Tabela SQL</summary>
-          <form onsubmit="saveSupabaseConfig(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
-            <div class="field">
-              <label>Project URL</label>
-              <input name="url" type="url" class="input mono" placeholder="https://seu-projeto.supabase.co" value="${escapeHtml(cfg.url)}" required>
-            </div>
-            <div class="field">
-              <label>Publishable / Anon Key (salva apenas neste navegador — nunca use service_role)</label>
-              <input name="anonKey" type="password" autocomplete="off" class="input mono" placeholder="Cole sua chave pública Anon/Publishable" value="${escapeHtml(cfg.anonKey)}" required>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="submit" class="btn btn-primary btn-sm">Salvar Conexão</button>
-              <button type="button" class="btn btn-sm" onclick="copySupabaseSQL()">Copiar SQL da Tabela (RLS)</button>
-              ${hasConfig ? `<button type="button" class="btn btn-sm btn-danger" onclick="clearSupabaseConfig()">Desconectar</button>` : ''}
-            </div>
-            <p class="faint" style="font-size:11.5px;margin:2px 0 0;">
-              1. Crie um projeto gratuito em supabase.com • 2. Execute o SQL (botão acima ou <code>supabase_schema.sql</code>) no SQL Editor • 3. Cole aqui a Project URL e a chave pública Anon/Publishable.
-            </p>
-          </form>
-        </details>
       `;
     }
 
