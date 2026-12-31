@@ -203,10 +203,12 @@
     .nav-list {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
       flex: 1;
       overflow-y: auto;
       padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .nav-item {
@@ -214,7 +216,7 @@
       align-items: center;
       gap: 10px;
       width: 100%;
-      padding: 9px 11px;
+      padding: 7px 10px;
       border-radius: var(--radius-sm);
       color: var(--text-muted);
       font-weight: 500;
@@ -1161,6 +1163,7 @@
       dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
       charts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-9"/></svg>',
       schedule: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+      agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/><circle cx="12" cy="16" r="2.2"/><path d="M12 13.8V12.5"/></svg>',
       cd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
       grades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
       attendance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
@@ -1173,6 +1176,7 @@
       { id: 'dashboard', label: 'Visão Geral', icon: ICONS.dashboard },
       { id: 'charts', label: 'Gráficos & Plots', icon: ICONS.charts },
       { id: 'schedule', label: 'Cronograma', icon: ICONS.schedule },
+      { id: 'agenda', label: 'Agenda', icon: ICONS.agenda },
       { id: 'cd', label: 'Coeficiente (CD)', icon: ICONS.cd },
       { id: 'grades', label: 'Notas & Médias', icon: ICONS.grades },
       { id: 'attendance', label: 'Presença (75%)', icon: ICONS.attendance },
@@ -1223,6 +1227,7 @@
         subjects: [],
         fixedClasses: [],
         studyBlocks: [],
+        agendaItems: [],
         extraAttendance: [],
         tasks: [],
         pomodoroHistory: []
@@ -1271,6 +1276,17 @@
       })) : [];
       merged.fixedClasses = Array.isArray(raw.fixedClasses) ? raw.fixedClasses : [];
       merged.studyBlocks = Array.isArray(raw.studyBlocks) ? raw.studyBlocks : [];
+      merged.agendaItems = Array.isArray(raw.agendaItems) ? raw.agendaItems.map(it => ({
+        id: it.id || uid('ag'),
+        type: ['prova', 'atividade', 'testinho'].includes(it.type) ? it.type : 'prova',
+        title: String(it.title || 'Evento').trim(),
+        subjectId: String(it.subjectId || ''),
+        date: String(it.date || ''),
+        time: String(it.time || ''),
+        weight: String(it.weight || ''),
+        notes: String(it.notes || ''),
+        done: Boolean(it.done)
+      })) : [];
       merged.extraAttendance = Array.isArray(raw.extraAttendance) ? raw.extraAttendance : [];
       merged.tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
       merged.pomodoroHistory = Array.isArray(raw.pomodoroHistory) ? raw.pomodoroHistory : [];
@@ -1305,6 +1321,9 @@
     let radarSubB = '';
     let taskFilterStatus = 'all';
     let taskFilterSubject = 'all';
+    let agendaFilterType = 'all';
+    let agendaFilterStatus = 'pending';
+    let agendaFilterSubject = 'all';
     let dialogSubmitHandler = null;
 
     function saveState(opts = {}) {
@@ -1727,6 +1746,7 @@
         { group: 'Ações', label: '+ Nova Disciplina', action: () => openSubjectModal() },
         { group: 'Ações', label: '+ Nova Aula Fixa', action: () => openClassModal() },
         { group: 'Ações', label: '+ Novo Bloco de Estudo', action: () => openStudyBlockModal() },
+        { group: 'Ações', label: '+ Nova Prova / Atividade / Testinho (Agenda)', action: () => openAgendaModal() },
         { group: 'Ações', label: '+ Nova Tarefa / Revisão', action: () => openTaskModal() },
         { group: 'Ações', label: 'Sincronização na Nuvem (Supabase)', action: () => openCloudModal() },
         { group: 'Ações', label: 'Configurações (Universidade, Tema, Backup)', action: () => openSettingsModal() },
@@ -1914,6 +1934,16 @@
         const cd = calcCD(s);
         lines.push(`| ${s.code} | ${s.name.replace(/\|/g, '-')} | ${s.credits} | ${s.block} | ${fmtNum(cd.effectiveCD, 2)} | ${g.finalAvg === null ? '—' : fmtNum(g.finalAvg, 2)} | ${fmtNum(a.freqPct, 1)}% (${fmtNum(a.missed, 1)}h/${a.total}h) | ${formatMinutes(s.goalMinutes)} |`);
       });
+
+      if (state.agendaItems && state.agendaItems.length) {
+        lines.push('', '## Agenda (Provas, Atividades & Testinhos)', '');
+        const sortedAg = [...state.agendaItems].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        sortedAg.forEach(it => {
+          const sub = state.subjects.find(s => s.id === it.subjectId);
+          const typeLbl = it.type === 'prova' ? 'Prova' : it.type === 'testinho' ? 'Testinho' : 'Atividade';
+          lines.push(`- [${it.done ? 'x' : ' '}] **${typeLbl}: ${it.title}** (${sub ? sub.code : 'Geral'} • ${it.date || 'Sem data'}${it.time ? ` ${it.time}` : ''}${it.weight ? ` • ${it.weight}` : ''})`);
+        });
+      }
 
       if (state.tasks.length) {
         lines.push('', '## Tarefas & Revisões', '');
@@ -3336,6 +3366,7 @@
       state.subjects = state.subjects.filter(s => s.id !== id);
       state.fixedClasses = state.fixedClasses.filter(c => c.subjectId !== id);
       state.studyBlocks = state.studyBlocks.filter(b => b.subjectId !== id);
+      state.agendaItems = (state.agendaItems || []).filter(a => a.subjectId !== id);
       state.tasks = state.tasks.filter(t => t.subjectId !== id);
       saveState();
       renderNav();
@@ -3966,6 +3997,216 @@
     }
 
     /* =========================================================================
+       AGENDA (PROVAS, ATIVIDADES & TESTINHOS)
+       ========================================================================= */
+    function getAgendaTypeMeta(type) {
+      if (type === 'prova') return { label: 'Prova', badge: 'badge-rose', color: 'var(--rose)' };
+      if (type === 'testinho') return { label: 'Testinho', badge: 'badge-amber', color: 'var(--amber)' };
+      return { label: 'Atividade', badge: 'badge-cyan', color: 'var(--cyan)' };
+    }
+
+    function getAgendaCountdown(dateStr) {
+      if (!dateStr) return { text: 'Sem data', badge: 'badge-neutral', days: 9999 };
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const target = new Date(y, (m || 1) - 1, d || 1);
+      const diff = Math.round((target - todayMid) / 86400000);
+      if (diff < 0) return { text: `Há ${Math.abs(diff)}d`, badge: 'badge-rose', days: diff };
+      if (diff === 0) return { text: 'Hoje!', badge: 'badge-rose', days: 0 };
+      if (diff === 1) return { text: 'Amanhã', badge: 'badge-amber', days: 1 };
+      if (diff <= 7) return { text: `Em ${diff} dias`, badge: 'badge-amber', days: diff };
+      return { text: `Em ${diff} dias`, badge: 'badge-neutral', days: diff };
+    }
+
+    function formatDateBR(dateStr) {
+      if (!dateStr) return '—';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function renderAgendaView() {
+      const all = state.agendaItems || [];
+      const pendingProvas = all.filter(i => !i.done && i.type === 'prova').length;
+      const pendingTestinhos = all.filter(i => !i.done && i.type === 'testinho').length;
+      const pendingAtividades = all.filter(i => !i.done && i.type === 'atividade').length;
+      const next7Days = all.filter(i => {
+        if (i.done || !i.date) return false;
+        const c = getAgendaCountdown(i.date);
+        return c.days >= 0 && c.days <= 7;
+      }).length;
+
+      const filtered = all
+        .filter(i => {
+          if (agendaFilterType !== 'all' && i.type !== agendaFilterType) return false;
+          if (agendaFilterStatus === 'pending' && i.done) return false;
+          if (agendaFilterStatus === 'done' && !i.done) return false;
+          if (agendaFilterSubject !== 'all' && i.subjectId !== agendaFilterSubject) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const ka = `${a.date || '9999-99-99'} ${a.time || '23:59'}`;
+          const kb = `${b.date || '9999-99-99'} ${b.time || '23:59'}`;
+          return ka.localeCompare(kb);
+        });
+
+      return `
+        <div class="view-enter">
+          <div class="page-header">
+            <div>
+              <h1>Agenda</h1>
+              <p class="page-subtitle">Organize provas, testinhos e atividades com datas, horários e contagem regressiva por matéria.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-primary" onclick="openAgendaModal()">+ Nova Prova / Atividade / Testinho</button>
+            </div>
+          </div>
+
+          <div class="grid grid-4" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-label">Provas Pendentes</div><div class="kpi-value" style="color:var(--rose);">${pendingProvas}</div><div class="kpi-sub">P1, P2, P3, Exame...</div></div>
+            <div class="card"><div class="kpi-label">Testinhos Pendentes</div><div class="kpi-value" style="color:var(--amber);">${pendingTestinhos}</div><div class="kpi-sub">Quizzes e avaliações rápidas</div></div>
+            <div class="card"><div class="kpi-label">Atividades Pendentes</div><div class="kpi-value" style="color:var(--cyan);">${pendingAtividades}</div><div class="kpi-sub">Listas, labs e trabalhos</div></div>
+            <div class="card"><div class="kpi-label">Próximos 7 Dias</div><div class="kpi-value" style="color:var(--emerald);">${next7Days}</div><div class="kpi-sub">Eventos na semana</div></div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:center;justify-content:space-between;">
+            <div class="segmented" style="flex-wrap:wrap;">
+              <button type="button" class="seg-btn ${agendaFilterType === 'all' ? 'active' : ''}" onclick="agendaFilterType='all';renderCurrentView()">Tudo</button>
+              <button type="button" class="seg-btn ${agendaFilterType === 'prova' ? 'active' : ''}" onclick="agendaFilterType='prova';renderCurrentView()">Provas</button>
+              <button type="button" class="seg-btn ${agendaFilterType === 'testinho' ? 'active' : ''}" onclick="agendaFilterType='testinho';renderCurrentView()">Testinhos</button>
+              <button type="button" class="seg-btn ${agendaFilterType === 'atividade' ? 'active' : ''}" onclick="agendaFilterType='atividade';renderCurrentView()">Atividades</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <div class="segmented">
+                <button type="button" class="seg-btn ${agendaFilterStatus === 'pending' ? 'active' : ''}" onclick="agendaFilterStatus='pending';renderCurrentView()">Pendentes</button>
+                <button type="button" class="seg-btn ${agendaFilterStatus === 'done' ? 'active' : ''}" onclick="agendaFilterStatus='done';renderCurrentView()">Concluídas</button>
+                <button type="button" class="seg-btn ${agendaFilterStatus === 'all' ? 'active' : ''}" onclick="agendaFilterStatus='all';renderCurrentView()">Todas</button>
+              </div>
+              <select class="select" style="width:auto;min-width:170px;" onchange="agendaFilterSubject=this.value;renderCurrentView()">
+                <option value="all">Todas as matérias</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${agendaFilterSubject === s.id ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            ${filtered.length ? filtered.map(item => {
+              const meta = getAgendaTypeMeta(item.type);
+              const sub = state.subjects.find(s => s.id === item.subjectId);
+              const cd = getAgendaCountdown(item.date);
+              return `
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--bg-subtle);margin-bottom:8px;border-left:3px solid ${sub ? sub.color : meta.color};">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAgendaItem('${item.id}')" style="width:16px;height:16px;flex-shrink:0;" aria-label="Marcar como concluído">
+                  <div style="flex:1;min-width:180px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span class="badge ${meta.badge}">${meta.label}</span>
+                      <strong style="${item.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${escapeHtml(item.title)}</strong>
+                      ${item.weight ? `<span class="badge badge-neutral mono">${escapeHtml(item.weight)}</span>` : ''}
+                    </div>
+                    <div class="faint" style="font-size:12px;margin-top:4px;">
+                      ${sub ? `<span class="dot" style="background:${sub.color};margin-right:4px;"></span><strong>${escapeHtml(sub.code)}</strong> • ` : 'Geral • '}
+                      <span class="mono">${formatDateBR(item.date)}${item.time ? ` às ${escapeHtml(item.time)}` : ''}</span>
+                      ${item.notes ? ` • ${escapeHtml(item.notes)}` : ''}
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    ${!item.done ? `<span class="badge ${cd.badge} mono">${cd.text}</span>` : `<span class="badge badge-emerald">Concluída</span>`}
+                    <button type="button" class="btn btn-xs" onclick="openAgendaModal('${item.id}')">Editar</button>
+                    <button type="button" class="btn btn-xs btn-danger" onclick="deleteAgendaItem('${item.id}')" aria-label="Excluir">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div class="empty-state" style="padding:30px 16px;">
+                <div class="empty-icon">${ICONS.agenda}</div>
+                <h3>Nenhum item na agenda</h3>
+                <p>Adicione suas provas, testinhos e atividades com data para acompanhar os prazos e nunca perder uma avaliação.</p>
+                <button type="button" class="btn btn-primary" onclick="openAgendaModal()">+ Adicionar na Agenda</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openAgendaModal(editId = null) {
+      const existing = editId ? (state.agendaItems || []).find(a => a.id === editId) : null;
+      const defaultDate = new Date().toISOString().slice(0, 10);
+      openAppDialog({
+        title: existing ? 'Editar Item da Agenda' : 'Novo Item na Agenda',
+        submitLabel: existing ? 'Salvar Alterações' : 'Adicionar na Agenda',
+        extraFootHtml: existing
+          ? `<button type="button" class="btn btn-sm btn-danger" onclick="closeAppDialog();deleteAgendaItem('${existing.id}')">Excluir</button>`
+          : '',
+        bodyHtml: `
+          <div class="grid grid-2" style="gap:10px;">
+            <div class="field">
+              <label>Tipo</label>
+              <select name="type" class="select">
+                <option value="prova" ${(existing?.type || 'prova') === 'prova' ? 'selected' : ''}>Prova</option>
+                <option value="testinho" ${existing?.type === 'testinho' ? 'selected' : ''}>Testinho</option>
+                <option value="atividade" ${existing?.type === 'atividade' ? 'selected' : ''}>Atividade / Trabalho</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Matéria</label>
+              <select name="subjectId" class="select">
+                <option value="" ${!existing?.subjectId ? 'selected' : ''}>Geral / Outra</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${existing?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Título</label><input name="title" class="input" required placeholder="Ex: P1 de Cálculo I / Testinho 2" value="${escapeHtml(existing?.title || '')}" autofocus></div>
+          <div class="grid grid-3" style="gap:10px;">
+            <div class="field"><label>Data</label><input name="date" type="date" class="input mono" required value="${escapeHtml(existing?.date || defaultDate)}"></div>
+            <div class="field"><label>Horário (opc.)</label><input name="time" type="time" class="input mono" value="${escapeHtml(existing?.time || '')}"></div>
+            <div class="field"><label>Peso / Valor (opc.)</label><input name="weight" class="input mono" placeholder="Ex: Peso 3" value="${escapeHtml(existing?.weight || '')}"></div>
+          </div>
+          <div class="field"><label>Observações (opc.)</label><input name="notes" class="input" placeholder="Ex: Sala CB01 • Capítulos 1 a 3" value="${escapeHtml(existing?.notes || '')}"></div>
+        `,
+        onSubmit: fd => {
+          const payload = {
+            type: String(fd.get('type')),
+            subjectId: String(fd.get('subjectId')),
+            title: String(fd.get('title')).trim(),
+            date: String(fd.get('date')),
+            time: String(fd.get('time')),
+            weight: String(fd.get('weight')).trim(),
+            notes: String(fd.get('notes')).trim()
+          };
+          if (!Array.isArray(state.agendaItems)) state.agendaItems = [];
+          if (existing) {
+            Object.assign(existing, payload);
+            showToast('Item da agenda atualizado!', 'success');
+          } else {
+            state.agendaItems.push({ id: uid('ag'), ...payload, done: false });
+            showToast('Item adicionado à Agenda!', 'success');
+          }
+          saveState();
+          renderNav();
+          renderCurrentView();
+        }
+      });
+    }
+
+    function toggleAgendaItem(id) {
+      const it = (state.agendaItems || []).find(a => a.id === id);
+      if (!it) return;
+      it.done = !it.done;
+      saveState();
+      renderNav();
+      renderCurrentView();
+    }
+
+    function deleteAgendaItem(id) {
+      state.agendaItems = (state.agendaItems || []).filter(a => a.id !== id);
+      saveState();
+      renderNav();
+      renderCurrentView();
+      showToast('Item removido da Agenda.', 'info');
+    }
+
+    /* =========================================================================
        ROUTER & INIT
        ========================================================================= */
     function renderCurrentView() {
@@ -3975,6 +4216,7 @@
         dashboard: renderDashboard,
         charts: renderChartsView,
         schedule: renderSchedule,
+        agenda: renderAgendaView,
         cd: renderCDView,
         grades: renderGradesView,
         attendance: renderAttendanceView,
@@ -4342,4 +4584,3 @@ create policy "Foco5: delete own state" on public.foco5_states for delete using 
   </script>
 </body>
 </html>
-ml>
