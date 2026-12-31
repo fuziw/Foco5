@@ -143,21 +143,22 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 4px 8px 14px;
+      gap: 12px;
+      padding: 4px 6px 14px;
     }
 
     .brand img, .brand svg {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
       flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.18);
     }
 
     .brand-title {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 1.15rem;
+      font-size: 1.28rem;
       letter-spacing: -0.03em;
       line-height: 1.1;
     }
@@ -166,6 +167,7 @@
       font-size: 11px;
       color: var(--text-faint);
       font-family: var(--font-mono);
+      margin-top: 2px;
     }
 
     .cmd-trigger {
@@ -960,8 +962,8 @@
         <button type="button" class="icon-btn" id="mobile-menu-btn" aria-label="Abrir menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <img src="./foco5_logo.png" alt="Foco5" width="30" height="30" style="border-radius:8px;">
-        <strong style="font-family:var(--font-display);font-size:1.05rem;">Foco5</strong>
+        <img src="./foco5_logo.png" alt="Foco5" width="38" height="38" style="border-radius:10px;">
+        <strong style="font-family:var(--font-display);font-size:1.12rem;">Foco5</strong>
       </div>
       <div style="display:flex;gap:6px;">
         <button type="button" class="icon-btn" onclick="openCloudModal()" aria-label="Sincronização Supabase" title="Sincronização na Nuvem (Supabase)">
@@ -979,7 +981,7 @@
     <!-- Desktop Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <img src="./foco5_logo.png" alt="Logo Foco5" width="36" height="36">
+        <img src="./foco5_logo.png" alt="Logo Foco5" width="52" height="52">
         <div>
           <div class="brand-title">Foco5</div>
           <div class="brand-sub" id="brand-sub">UNICAMP • 5,0 + 75%</div>
@@ -1035,6 +1037,7 @@
 
   <!-- Floating Mini Pomodoro Player -->
   <div class="mini-pomo" id="mini-pomo">
+    <img src="./foco5_logo.png" alt="Foco5" width="32" height="32" style="border-radius:8px;flex-shrink:0;">
     <div>
       <div class="mono" style="font-size:1.1rem;font-weight:700;" id="mini-pomo-time">25:00</div>
       <div class="faint" style="font-size:11px;" id="mini-pomo-sub">Pomodoro</div>
@@ -1076,7 +1079,10 @@
   <!-- Native Modal: Supabase Cloud Sync -->
   <dialog id="cloud-dialog" closedby="any" aria-labelledby="cloud-dialog-title">
     <div class="dialog-head">
-      <h1 id="cloud-dialog-title">Sincronização na Nuvem (Supabase)</h1>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="./foco5_logo.png" alt="Foco5" width="28" height="28" style="border-radius:7px;">
+        <h1 id="cloud-dialog-title">Sincronização na Nuvem (Supabase)</h1>
+      </div>
       <button type="button" class="icon-btn" onclick="closeCloudModal()" aria-label="Fechar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -1087,7 +1093,10 @@
   <!-- Native Modal: Settings (Configurações) -->
   <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
     <div class="dialog-head">
-      <h1 id="settings-dialog-title">Configurações</h1>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="./foco5_logo.png" alt="Foco5" width="28" height="28" style="border-radius:7px;">
+        <h1 id="settings-dialog-title">Configurações</h1>
+      </div>
       <button type="button" class="icon-btn" onclick="closeSettingsModal()" aria-label="Fechar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -1671,13 +1680,19 @@
       });
     }
 
-    function openAppDialog({ title, bodyHtml, submitLabel = 'Salvar', onSubmit }) {
+    function openAppDialog({ title, bodyHtml, submitLabel = 'Salvar', extraFootHtml = '', onSubmit }) {
       const dlg = document.getElementById('app-dialog');
       document.getElementById('app-dialog-title').textContent = title;
       document.getElementById('app-dialog-body').innerHTML = bodyHtml;
-      document.getElementById('app-dialog-foot').innerHTML = `
-        <button type="button" class="btn" onclick="closeAppDialog()">Cancelar</button>
-        <button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button>
+      const foot = document.getElementById('app-dialog-foot');
+      foot.style.justifyContent = extraFootHtml ? 'space-between' : 'flex-end';
+      foot.style.flexWrap = 'wrap';
+      foot.innerHTML = `
+        ${extraFootHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${extraFootHtml}</div>` : ''}
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn" onclick="closeAppDialog()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button>
+        </div>
       `;
       dialogSubmitHandler = onSubmit;
       dlg.showModal();
@@ -2689,8 +2704,8 @@
                       return `
                         <div class="sg-event ${ev.kind === 'class' ? 'is-class' : ''} ${ev.done ? 'is-done' : ''}"
                           style="top:${top}px;height:${height}px;background-color:${color}24;border-color:${color}88;"
-                          onclick="${ev.kind === 'study' ? `startPomodoroFromBlock('${ev.id}')` : `deleteFixedClass('${ev.id}')`}"
-                          title="${ev.kind === 'study' ? 'Clique para iniciar no Pomodoro' : 'Clique para remover aula fixa'}">
+                          onclick="${ev.kind === 'study' ? `openStudyBlockModal('${ev.id}')` : `openClassModal('${ev.id}')`}"
+                          title="${ev.kind === 'study' ? 'Clique para editar bloco ou iniciar Pomodoro' : 'Clique para editar aula fixa'}">
                           <div style="font-weight:700;color:${color};">${escapeHtml(title)}</div>
                           <div class="mono faint" style="font-size:10px;">${ev.start}–${ev.end}</div>
                         </div>
@@ -2701,6 +2716,7 @@
               }).join('')}
             </div>
           </div>
+          <p class="faint" style="font-size:12px;margin:10px 0 0;">💡 Clique em qualquer aula ou bloco de estudo na grade para <strong>editar</strong>, mudar horário/dia, excluir ou iniciar no Pomodoro.</p>
         `;
       } else {
         contentHtml = `
@@ -2730,8 +2746,9 @@
                           </div>
                         </div>
                         <div style="display:flex;gap:5px;">
-                          ${ev.kind === 'study' ? `<button type="button" class="btn btn-xs btn-primary" onclick="startPomodoroFromBlock('${ev.id}')">▶</button>` : ''}
-                          <button type="button" class="btn btn-xs btn-danger" onclick="${ev.kind === 'class' ? `deleteFixedClass('${ev.id}')` : `deleteStudyBlock('${ev.id}')`}">✕</button>
+                          ${ev.kind === 'study' ? `<button type="button" class="btn btn-xs btn-primary" onclick="startPomodoroFromBlock('${ev.id}')" title="Iniciar Pomodoro">▶</button>` : ''}
+                          <button type="button" class="btn btn-xs" onclick="${ev.kind === 'class' ? `openClassModal('${ev.id}')` : `openStudyBlockModal('${ev.id}')`}" title="Editar atividade">Editar</button>
+                          <button type="button" class="btn btn-xs btn-danger" onclick="${ev.kind === 'class' ? `deleteFixedClass('${ev.id}')` : `deleteStudyBlock('${ev.id}')`}" title="Excluir">✕</button>
                         </div>
                       </div>
                     `;
@@ -2820,6 +2837,35 @@
                 <input type="number" step="0.1" min="0" class="input mono" value="${state.cdWeights.wA}"
                   onchange="state.cdWeights.wA=Math.max(0,Number(this.value)||0);saveState();renderCurrentView()">
               </div>
+            </div>
+          </div>
+
+          <!-- Legenda Explicativa C, D, E, A -->
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div class="card-title">O que significa cada letra do Coeficiente de Dedicação (CD)?</div>
+              <span class="badge badge-cyan mono">Escala 1 a 5</span>
+            </div>
+            <div class="grid grid-4" style="gap:10px;margin-bottom:12px;">
+              <div style="padding:11px 12px;border-radius:12px;background:var(--bg-subtle);border-top:3px solid #38bdf8;">
+                <div style="font-weight:700;font-size:13px;"><span class="mono" style="color:#38bdf8;">C</span> — Carga / Créditos</div>
+                <p class="muted" style="font-size:12px;margin:4px 0 0;">Volume de aulas, créditos e matéria. <strong>Impacto:</strong> disciplinas com maior carga recebem mais horas-base na semana.</p>
+              </div>
+              <div style="padding:11px 12px;border-radius:12px;background:var(--bg-subtle);border-top:3px solid #06b6d4;">
+                <div style="font-weight:700;font-size:13px;"><span class="mono" style="color:#06b6d4;">D</span> — Dificuldade</div>
+                <p class="muted" style="font-size:12px;margin:4px 0 0;">Grau de complexidade pessoal do conteúdo. <strong>Impacto:</strong> aumenta proporcionalmente o tempo de estudo sugerido.</p>
+              </div>
+              <div style="padding:11px 12px;border-radius:12px;background:var(--bg-subtle);border-top:3px solid #10b981;">
+                <div style="font-weight:700;font-size:13px;"><span class="mono" style="color:#10b981;">E</span> — Exigência</div>
+                <p class="muted" style="font-size:12px;margin:4px 0 0;">Rigor das provas, listas e cobrança do docente. <strong>Impacto:</strong> posiciona a matéria no quadrante de prioridade dos gráficos.</p>
+              </div>
+              <div style="padding:11px 12px;border-radius:12px;background:var(--bg-subtle);border-top:3px solid #f59e0b;">
+                <div style="font-weight:700;font-size:13px;"><span class="mono" style="color:#f59e0b;">A</span> — Atenção / Risco</div>
+                <p class="muted" style="font-size:12px;margin:4px 0 0;">Urgência atual (prova próxima, base fraca ou risco). <strong>Impacto:</strong> empurra a disciplina para o topo do ranking de foco.</p>
+              </div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--cyan-soft);font-size:12px;line-height:1.5;">
+              <strong>Como isso impacta o uso do Foco5:</strong> o app calcula o <strong>CD Base</strong> (média ponderada de <code>C, D, E, A</code> pelos pesos acima) e soma o <strong>Reforço Nota</strong> automático quando uma matéria tem média parcial abaixo de <code>7,0</code> (reforço forte abaixo de <code>5,0</code>). O <strong>CD Efetivo</strong> final reorganiza automaticamente o ranking nos <strong>Gráficos D3.js</strong> e calcula a coluna <strong>Sugestão (h/sem)</strong> distribuindo sua <em>Meta Semanal Total</em> de forma proporcional — clique em <strong>Aplicar Horas Sugeridas às Metas</strong> para atualizar todas as matérias de uma vez.
             </div>
           </div>
 
@@ -3707,76 +3753,95 @@
       });
     }
 
-    function openClassModal() {
+    function openClassModal(editId = null) {
+      const existing = editId ? state.fixedClasses.find(c => c.id === editId) : null;
       openAppDialog({
-        title: 'Nova Aula Fixa',
-        submitLabel: 'Adicionar Aula',
+        title: existing ? 'Editar Aula Fixa' : 'Nova Aula Fixa',
+        submitLabel: existing ? 'Salvar Alterações' : 'Adicionar Aula',
+        extraFootHtml: existing
+          ? `<button type="button" class="btn btn-sm btn-danger" onclick="closeAppDialog();deleteFixedClass('${existing.id}')">Excluir</button>`
+          : '',
         bodyHtml: `
           <div class="field">
             <label>Disciplina (opcional)</label>
             <select name="subjectId" class="select">
-              <option value="">Outra / Avulsa (ex: Idioma)</option>
-              ${state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              <option value="" ${!existing?.subjectId ? 'selected' : ''}>Outra / Avulsa (ex: Idioma)</option>
+              ${state.subjects.map(s => `<option value="${s.id}" ${existing?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
             </select>
           </div>
-          <div class="field"><label>Título / Sala</label><input name="title" class="input" placeholder="Ex: MA111 — CB01" required autofocus></div>
+          <div class="field"><label>Título / Sala</label><input name="title" class="input" placeholder="Ex: MA111 — CB01" value="${escapeHtml(existing?.title || '')}" required autofocus></div>
           <div class="grid grid-3" style="gap:10px;">
-            <div class="field"><label>Dia</label><select name="day" class="select">${DAYS.map(d => `<option value="${d.id}">${d.full}</option>`).join('')}</select></div>
-            <div class="field"><label>Início</label><input name="start" type="time" class="input mono" value="08:00" required></div>
-            <div class="field"><label>Fim</label><input name="end" type="time" class="input mono" value="10:00" required></div>
+            <div class="field"><label>Dia</label><select name="day" class="select">${DAYS.map(d => `<option value="${d.id}" ${existing && Number(existing.day) === d.id ? 'selected' : ''}>${d.full}</option>`).join('')}</select></div>
+            <div class="field"><label>Início</label><input name="start" type="time" class="input mono" value="${escapeHtml(existing?.start || '08:00')}" required></div>
+            <div class="field"><label>Fim</label><input name="end" type="time" class="input mono" value="${escapeHtml(existing?.end || '10:00')}" required></div>
           </div>
         `,
         onSubmit: fd => {
           const start = String(fd.get('start'));
           const end = String(fd.get('end'));
           if (timeToMins(end) <= timeToMins(start)) { showToast('Horário final deve ser maior que o inicial.', 'warn'); return false; }
-          state.fixedClasses.push({
-            id: uid('cls'),
+          const payload = {
             subjectId: String(fd.get('subjectId')),
             title: String(fd.get('title')).trim(),
             day: Number(fd.get('day')),
             start, end
-          });
+          };
+          if (existing) {
+            Object.assign(existing, payload);
+            showToast('Aula fixa atualizada!', 'success');
+          } else {
+            state.fixedClasses.push({ id: uid('cls'), ...payload });
+            showToast('Aula fixa adicionada!', 'success');
+          }
           saveState();
           renderCurrentView();
-          showToast('Aula fixa adicionada!', 'success');
         }
       });
     }
 
-    function openStudyBlockModal() {
+    function openStudyBlockModal(editId = null) {
+      const existing = editId ? state.studyBlocks.find(b => b.id === editId) : null;
       openAppDialog({
-        title: 'Novo Bloco de Estudo',
-        submitLabel: 'Adicionar Bloco',
+        title: existing ? 'Editar Bloco de Estudo' : 'Novo Bloco de Estudo',
+        submitLabel: existing ? 'Salvar Alterações' : 'Adicionar Bloco',
+        extraFootHtml: existing
+          ? `<button type="button" class="btn btn-sm" onclick="closeAppDialog();startPomodoroFromBlock('${existing.id}')">▶ Pomodoro</button>
+             <button type="button" class="btn btn-sm btn-danger" onclick="closeAppDialog();deleteStudyBlock('${existing.id}')">Excluir</button>`
+          : '',
         bodyHtml: `
           <div class="field">
             <label>Disciplina</label>
             <select name="subjectId" class="select">
-              <option value="">Estudo Geral</option>
-              ${state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              <option value="" ${!existing?.subjectId ? 'selected' : ''}>Estudo Geral</option>
+              ${state.subjects.map(s => `<option value="${s.id}" ${existing?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
             </select>
           </div>
-          <div class="field"><label>Foco do Bloco</label><input name="title" class="input" placeholder="Ex: Lista 3 + Revisão" required autofocus></div>
+          <div class="field"><label>Foco do Bloco</label><input name="title" class="input" placeholder="Ex: Lista 3 + Revisão" value="${escapeHtml(existing?.title || '')}" required autofocus></div>
           <div class="grid grid-3" style="gap:10px;">
-            <div class="field"><label>Dia</label><select name="day" class="select">${DAYS.map(d => `<option value="${d.id}">${d.full}</option>`).join('')}</select></div>
-            <div class="field"><label>Início</label><input name="start" type="time" class="input mono" value="14:00" required></div>
-            <div class="field"><label>Fim</label><input name="end" type="time" class="input mono" value="16:00" required></div>
+            <div class="field"><label>Dia</label><select name="day" class="select">${DAYS.map(d => `<option value="${d.id}" ${existing && Number(existing.day) === d.id ? 'selected' : ''}>${d.full}</option>`).join('')}</select></div>
+            <div class="field"><label>Início</label><input name="start" type="time" class="input mono" value="${escapeHtml(existing?.start || '14:00')}" required></div>
+            <div class="field"><label>Fim</label><input name="end" type="time" class="input mono" value="${escapeHtml(existing?.end || '16:00')}" required></div>
           </div>
         `,
         onSubmit: fd => {
           const start = String(fd.get('start'));
           const end = String(fd.get('end'));
           if (timeToMins(end) <= timeToMins(start)) { showToast('Horário final deve ser maior que o inicial.', 'warn'); return false; }
-          state.studyBlocks.push({
-            id: uid('std'),
+          const payload = {
             subjectId: String(fd.get('subjectId')),
             title: String(fd.get('title')).trim(),
             day: Number(fd.get('day')),
-            start, end, done: false
-          });
+            start, end
+          };
+          if (existing) {
+            Object.assign(existing, payload);
+            showToast('Bloco de estudo atualizado!', 'success');
+          } else {
+            state.studyBlocks.push({ id: uid('std'), ...payload, done: false });
+            showToast('Bloco de estudo adicionado!', 'success');
+          }
           saveState();
           renderCurrentView();
-          showToast('Bloco de estudo adicionado!', 'success');
         }
       });
     }
@@ -3905,6 +3970,7 @@
        ========================================================================= */
     function renderCurrentView() {
       const main = document.getElementById('main-content');
+      const inst = getInstitution();
       const views = {
         dashboard: renderDashboard,
         charts: renderChartsView,
@@ -3916,7 +3982,19 @@
         tasks: renderTasksView,
         pomodoro: renderPomodoroView
       };
-      main.innerHTML = (views[currentTab] || renderDashboard)();
+      const footerHtml = `
+        <footer style="margin-top:34px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="./foco5_logo.png" alt="Foco5" width="32" height="32" style="border-radius:8px;box-shadow:0 4px 12px rgba(6,182,212,0.16);">
+            <div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:0.95rem;line-height:1.1;">Foco5</div>
+              <div class="faint mono" style="font-size:11px;">Planejamento de Estudos • ${inst.subtitle}</div>
+            </div>
+          </div>
+          <div class="faint" style="font-size:11.5px;">Dados salvos localmente com backup <code>.json / .md</code> e sync opcional via Supabase.</div>
+        </footer>
+      `;
+      main.innerHTML = (views[currentTab] || renderDashboard)() + footerHtml;
       if (currentTab === 'charts') setTimeout(drawAllCharts, 20);
     }
 
